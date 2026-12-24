@@ -1,0 +1,1919 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10110f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" type="image/png" href="assets/brainwash-monkey.png">
+  <title>Brainwash Event Sim</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #10110f;
+      color: #f4f2e9;
+      font-synthesis: none;
+      --muted: #a09f92;
+      --lime: #d3ff63;
+      --panel: #191a16;
+      --line: #303129;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 23% 42%, rgba(153, 187, 68, .1), transparent 36rem),
+        radial-gradient(ellipse at 90% 0%, rgba(129, 103, 50, .11), transparent 32rem),
+        #10110f;
+      overflow-x: hidden;
+    }
+
+    button { font: inherit; touch-action: manipulation; }
+    button, input { -webkit-tap-highlight-color: transparent; }
+    .shell { width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 18px 0 22px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #5b6341;
+      border-radius: 13px; background: #25291b; color: var(--lime); font-size: 22px;
+    }
+    h1 { margin: 0; font-size: clamp(18px, 3vw, 23px); letter-spacing: -.04em; }
+    .subtitle { margin: 3px 0 0; color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+    .event-badge {
+      display: flex; align-items: center; gap: 9px; padding: 10px 13px; border: 1px solid var(--line);
+      border-radius: 999px; color: #d8d7ca; background: rgba(255,255,255,.025); font-size: 12px;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px #d3ff63; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .stat, .panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(25, 26, 22, .94);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .12);
+    }
+    .stat { min-height: 68px; padding: 10px 14px; }
+    .stat-label { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+    .stat-value { margin-top: 4px; font-size: clamp(18px, 2.5vw, 23px); font-weight: 750; letter-spacing: -.04em; }
+    .stat-value small { color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+
+    .game-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(310px, .75fr); gap: 12px; align-items: start; }
+    .arena { position: relative; display: flex; height: clamp(320px, 50vh, 390px); flex-direction: column; align-items: center; overflow: hidden; padding: 18px 16px; }
+    .arena::before {
+      position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 34px 34px; content: ""; mask-image: linear-gradient(to bottom, black, transparent 90%);
+    }
+    .arena-top, .laser-alert, .gorilla-lineup, .click-hint { position: relative; z-index: 1; }
+    .arena-top { display: flex; width: 100%; justify-content: space-between; align-items: center; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .signal { display: inline-flex; align-items: center; gap: 7px; color: var(--lime); }
+    .laser-alert { color: #ff777d; font-size: 10px; font-weight: 850; letter-spacing: .08em; text-align: center; text-shadow: 0 0 14px rgba(255,65,80,.7); }
+    .gorilla-lineup {
+      display: grid; width: 100%; min-height: 0; flex: 1; align-content: center; justify-items: center;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 6px;
+    }
+    .click-target {
+      display: grid; width: min(275px, 100%, 36vh); aspect-ratio: 1; place-items: center; margin: 0; padding: 0;
+      border: 0; border-radius: 50%; background: radial-gradient(circle, rgba(209,255,92,.19), rgba(209,255,92,.03) 57%, transparent 69%);
+      cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, filter .2s ease;
+    }
+    .click-target:hover { filter: brightness(1.08); }
+    .click-target:active, .click-target.pressed { transform: scale(.96); }
+    .click-target:focus-visible { outline: 2px solid var(--lime); outline-offset: 5px; }
+    .click-target img, .click-target video { display: block; width: 76%; height: 76%; border: 3px solid rgba(220, 255, 150, .52); border-radius: 50%; object-fit: cover; object-position: 50% 43%; box-shadow: 0 0 0 9px rgba(211,255,99,.06), 0 0 48px rgba(211,255,99,.22); }
+    .click-target.laser-gorilla { position: relative; background: radial-gradient(circle, rgba(255,45,65,.3), rgba(255,45,65,.04) 64%, transparent 72%); animation: laser-pulse .65s ease-in-out infinite alternate; }
+    .click-target.laser-gorilla img { border-color: #ff5865; box-shadow: 0 0 0 8px rgba(255,45,65,.11), 0 0 42px rgba(255,45,65,.8); }
+    .click-target.laser-gorilla::before, .click-target.laser-gorilla::after {
+      position: absolute; top: 39%; width: 40%; height: 4px; border-radius: 50%;
+      background: #ff293f; box-shadow: 0 0 8px 3px #ff293f; content: ""; pointer-events: none;
+    }
+    .click-target.laser-gorilla::before { left: 7%; }
+    .click-target.laser-gorilla::after { right: 7%; }
+    @keyframes laser-pulse { from { filter: brightness(.95); } to { filter: brightness(1.3); } }
+    .click-hint { color: #cac9bc; font-size: 12px; }
+    .click-hint strong { color: var(--lime); }
+    .float-number { position: absolute; z-index: 3; color: var(--lime); font-size: 22px; font-weight: 800; pointer-events: none; animation: rise .8s ease-out forwards; text-shadow: 0 2px 18px rgba(211,255,99,.55); }
+    .mini-monkey {
+      position: absolute; z-index: 2; width: 38px; height: 38px; border: 2px solid rgba(220,255,150,.75);
+      border-radius: 50%; object-fit: cover; pointer-events: none; box-shadow: 0 0 16px rgba(211,255,99,.5);
+      animation: monkey-float 1.15s ease-out forwards;
+    }
+    @keyframes rise { from { opacity: 1; transform: translateY(0) scale(.8); } to { opacity: 0; transform: translateY(-75px) scale(1.15); } }
+    @keyframes monkey-float {
+      0% { opacity: 0; transform: translate(0, 0) scale(.35) rotate(0); }
+      15% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--drift), -105px) scale(.2) rotate(var(--twist)); }
+    }
+
+    .shop { height: clamp(320px, 50vh, 390px); overflow-y: auto; padding: 14px; scrollbar-color: #53583a #20211b; scrollbar-width: thin; }
+    .shop::-webkit-scrollbar { width: 6px; }
+    .shop::-webkit-scrollbar-thumb { border-radius: 99px; background: #53583a; }
+    .shop-heading { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
+    .shop-heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .shop-icon { color: var(--lime); font-size: 19px; }
+    .prestige-card { margin-bottom: 10px; padding: 10px; border: 1px solid #525b33; border-radius: 12px; background: linear-gradient(135deg, rgba(211,255,99,.1), rgba(32,33,27,.8) 58%); }
+    .prestige-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .prestige-title { font-size: 13px; font-weight: 800; }
+    .prestige-rank { color: var(--lime); font-size: 11px; font-weight: 750; }
+    .prestige-copy { margin: 4px 0 7px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+    .prestige-meter { height: 7px; overflow: hidden; border-radius: 99px; background: #35372c; }
+    .prestige-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9ebf46, var(--lime)); transition: width .25s ease; }
+    .prestige-action { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
+    .prestige-next { color: #d4d4c6; font-size: 10px; }
+    .prestige-button { padding: 7px 10px; border: 0; border-radius: 9px; background: var(--lime); color: #17190f; font-size: 10px; font-weight: 850; cursor: pointer; }
+    .prestige-button:disabled { background: #393a30; color: #858579; cursor: not-allowed; }
+    .achievement-panel { margin-bottom: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #1d1e19; }
+    .achievement-heading { margin-bottom: 3px; font-size: 12px; font-weight: 800; }
+    .achievement-note { margin-bottom: 5px; color: var(--muted); font-size: 9px; }
+    .ability-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding-top: 7px; border-top: 1px solid #303129; }
+    .ability-row + .ability-row { margin-top: 7px; }
+    .ability-name { font-size: 10px; font-weight: 750; }
+    .ability-time { float: right; color: var(--muted); font-size: 9px; font-weight: 500; }
+    .ability-reward { margin-top: 2px; color: var(--lime); font-size: 10px; }
+    .ability-meter { height: 4px; margin-top: 5px; overflow: hidden; border-radius: 99px; background: #35372c; }
+    .ability-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9ebf46, var(--lime)); transition: width .25s ease; }
+    .ability-button { min-width: 74px; padding: 7px 8px; border: 0; border-radius: 8px; background: var(--lime); color: #17190f; font-size: 9px; font-weight: 850; cursor: pointer; }
+    .ability-button:disabled { background: #393a30; color: #858579; cursor: not-allowed; }
+    .discord-reward { margin-bottom: 10px; padding: 10px; border: 1px solid #485b76; border-radius: 12px; background: linear-gradient(135deg, rgba(88, 166, 255, .12), rgba(29, 30, 25, .9) 62%); }
+    .discord-reward-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; }
+    .discord-reward-badge { color: #8fc5ff; font-size: 9px; font-weight: 850; letter-spacing: .08em; }
+    .discord-reward-copy { margin: 4px 0 8px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+    .discord-reward-copy strong { color: #a9d2ff; }
+    .discord-reward-actions { display: flex; align-items: center; gap: 8px; }
+    .discord-join-link { display: inline-flex; min-height: 30px; align-items: center; padding: 7px 9px; border-radius: 8px; background: #5865f2; color: #fff; font-size: 9px; font-weight: 850; text-decoration: none; }
+    .discord-join-link:hover { filter: brightness(1.1); }
+    .discord-join-link[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+    .discord-reward-status { min-height: 14px; margin-top: 6px; color: #a9d2ff; font-size: 9px; }
+    .upgrade-list { display: grid; gap: 7px; }
+    .upgrade {
+      display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+      min-height: 62px; padding: 8px; border: 1px solid #34352c; border-radius: 12px; background: #20211b;
+    }
+    .upgrade-icon { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 9px; background: #303321; font-size: 17px; }
+    .upgrade-name { font-size: 12px; font-weight: 700; }
+    .upgrade-effect { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .buy-button { min-width: 68px; padding: 7px 8px; border: 0; border-radius: 8px; background: var(--lime); color: #17190f; font-size: 10px; font-weight: 800; cursor: pointer; transition: filter .15s ease, transform .15s ease; }
+    .buy-button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .buy-button:disabled { background: #393a30; color: #77776d; cursor: not-allowed; }
+    .buy-price { display: block; margin-top: 2px; font-size: 9px; font-weight: 650; }
+    .shop-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 11px; }
+    .audio-control, .reset-control { padding: 6px 0; border: 0; background: transparent; color: #d7d6c9; font-size: 11px; cursor: pointer; }
+    .audio-control:hover, .reset-control:hover { color: var(--lime); }
+    .feedback { min-height: 15px; margin-top: 9px; color: #f2b997; font-size: 11px; }
+    .leaderboard-panel { margin-top: 12px; padding: 14px; }
+    .leaderboard-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .leaderboard-heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .leaderboard-name-form { display: flex; align-items: end; gap: 8px; margin: 12px 0 8px; }
+    .leaderboard-name-label { display: grid; flex: 1; gap: 4px; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .leaderboard-name-input { width: 100%; min-height: 34px; padding: 7px 9px; border: 1px solid #454638; border-radius: 8px; background: #20211b; color: #f4f2e9; font: inherit; }
+    .leaderboard-name-input:focus-visible, .leaderboard-button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+    .leaderboard-button { min-height: 34px; padding: 7px 10px; border: 0; border-radius: 8px; background: var(--lime); color: #17190f; font-size: 10px; font-weight: 800; cursor: pointer; }
+    .leaderboard-button:disabled { background: #393a30; color: #858579; cursor: wait; }
+    .leaderboard-status { min-height: 16px; margin: 6px 0; color: var(--muted); font-size: 10px; }
+    .leaderboard-table-wrap { overflow-x: auto; }
+    .leaderboard-table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: left; }
+    .leaderboard-table th, .leaderboard-table td { padding: 8px 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+    .leaderboard-table th { color: var(--muted); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+    .leaderboard-table td:last-child, .leaderboard-table th:last-child { text-align: right; }
+    .leaderboard-empty { color: var(--muted); text-align: center; }
+    .leaderboard-auth { display: grid; gap: 10px; margin: 12px 0; padding: 11px; border: 1px solid #383b2b; border-radius: 10px; background: #151611; }
+    .leaderboard-auth-heading { color: #e4e7c8; font-size: 11px; font-weight: 800; }
+    .leaderboard-auth-form, .promo-form { display: flex; align-items: end; gap: 8px; }
+    .leaderboard-auth-label, .promo-label { display: grid; flex: 1; gap: 4px; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .leaderboard-auth-input, .promo-input { width: 100%; min-height: 34px; padding: 7px 9px; border: 1px solid #454638; border-radius: 8px; background: #20211b; color: #f4f2e9; font: inherit; }
+    .leaderboard-auth-input:focus-visible, .promo-input:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+    .leaderboard-auth-actions { display: flex; gap: 6px; }
+    .leaderboard-auth-actions .leaderboard-button { white-space: nowrap; }
+    .leaderboard-auth-status, .admin-status { min-height: 15px; margin: 0; color: var(--muted); font-size: 10px; }
+    .leaderboard-account { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #d4d4c6; font-size: 10px; }
+    .leaderboard-account strong { color: var(--lime); }
+    .admin-panel { display: grid; gap: 8px; margin: 12px 0; padding: 11px; border: 1px solid #6c6731; border-radius: 10px; background: rgba(211,255,99,.06); }
+    .admin-panel[hidden] { display: none; }
+    .admin-heading { color: var(--lime); font-size: 11px; font-weight: 850; letter-spacing: .04em; }
+    .admin-actions { display: flex; gap: 8px; }
+    .admin-actions .leaderboard-button { flex: 1; }
+    .leaderboard-admin-cell { text-align: right; }
+    footer { margin-top: 10px; color: #77786e; font-size: 10px; text-align: center; }
+
+    .boss-screen[hidden] { display: none; }
+    body.boss-mode { min-width: 320px; min-height: 100vh; overflow: hidden; background: #070914; }
+    body.boss-mode .shell { width: 100%; max-width: none; min-height: 100vh; margin: 0; padding: 0; }
+    body.boss-mode .shell > :not(#boss-screen) { display: none !important; }
+    .boss-screen { position: relative; width: 100%; min-height: 100vh; min-height: 100dvh; overflow: hidden; color: #f7f4ff; background: #090b18; }
+    .boss-menu-video { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #090b18; opacity: 0; pointer-events: none; }
+    .boss-screen.boss-menu .boss-menu-video { opacity: .62; filter: saturate(1.1); }
+    .boss-screen.boss-menu .boss-stage { background: transparent; }
+    .boss-screen.boss-menu .boss-world { opacity: .28; }
+    .boss-screen.parkour-active .boss-menu-video { opacity: 0; }
+    .boss-stage { position: absolute; inset: 0; overflow: hidden; perspective: 1050px; perspective-origin: 50% 45%; background: radial-gradient(ellipse at 50% 44%, #343044 0, #151426 38%, #090b18 78%); touch-action: none; }
+    .boss-world { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .18s ease-out; }
+    .boss-sky { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 43%, rgba(245,95,170,.25), transparent 43%), linear-gradient(180deg, #121325 0%, #17162a 48%, #302238 100%); transform: translateZ(-1100px); }
+    .boss-sky::before { position: absolute; inset: 0; background-image: radial-gradient(#fff 1px, transparent 1.5px), radial-gradient(#a7b5ff 1px, transparent 1.5px); background-position: 0 0, 37px 61px; background-size: 83px 83px, 131px 131px; opacity: .38; content: ""; }
+    .boss-floor { position: absolute; top: 54%; left: -60%; width: 220%; height: 120%; border-top: 1px solid rgba(147,154,255,.55); background: linear-gradient(rgba(149,123,255,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(149,123,255,.2) 1px, transparent 1px), linear-gradient(180deg, rgba(116,71,160,.28), rgba(7,9,20,.96)); background-size: 100% 52px, 64px 100%, 100% 100%; transform: rotateX(74deg) translateZ(-150px); transform-origin: top center; box-shadow: 0 -12px 70px rgba(212,91,193,.19); }
+    .boss-titan { position: absolute; top: 39%; left: 50%; width: min(76vw, 960px); max-height: calc(100dvh - 220px); min-width: min(440px, 92vw); aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid rgba(250,148,220,.72); border-radius: 22px; background: #11121c; box-shadow: 0 0 25px rgba(247,92,190,.65), 0 0 120px rgba(190,72,206,.3); transform: translate(-50%, -50%) translateZ(-350px); transform-style: preserve-3d; }
+    .boss-titan.portrait { width: min(52vw, calc((100dvh - 220px) * 9 / 16)); min-width: 0; aspect-ratio: 9 / 16; }
+    .boss-titan::after { position: absolute; inset: 0; border: 1px solid rgba(255,255,255,.4); border-radius: inherit; background: linear-gradient(130deg, rgba(255,255,255,.16), transparent 33%, transparent 68%, rgba(247,92,190,.18)); content: ""; pointer-events: none; }
+    .boss-video { display: block; width: 100%; height: 100%; object-fit: contain; background: #12131d; }
+    .boss-titan.hit { animation: boss-hit .16s ease-out; }
+    @keyframes boss-hit { 50% { filter: brightness(2.2) saturate(.35); box-shadow: 0 0 75px rgba(255,255,255,.9); } }
+    .boss-brain-cell { position: absolute; top: 50%; left: 50%; display: grid; width: 76px; height: 76px; place-items: center; border: 2px solid rgba(255,181,231,.9); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0fb, #fa72c6 44%, #842f9f 78%); box-shadow: 0 0 22px rgba(255,80,194,.9), inset -10px -12px 18px rgba(54,16,92,.42); font-size: 39px; line-height: 1; pointer-events: none; transform-style: preserve-3d; }
+    .boss-brain-cell::after { position: absolute; inset: 12px; border: 1px solid rgba(255,255,255,.62); border-radius: 50%; content: ""; }
+    .boss-crosshair { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; border: 1px solid rgba(224,255,245,.85); border-radius: 50%; box-shadow: 0 0 12px rgba(167,255,232,.55); transform: translate(-50%, -50%); pointer-events: none; }
+    .boss-crosshair::before, .boss-crosshair::after { position: absolute; background: #e8fff8; content: ""; }
+    .boss-crosshair::before { top: 10px; left: -7px; width: 36px; height: 1px; }
+    .boss-crosshair::after { top: -7px; left: 10px; width: 1px; height: 36px; }
+    .boss-hud { position: absolute; z-index: 4; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(14px, 3vw, 30px); pointer-events: none; }
+    .boss-hud button, .boss-hud .boss-loadout, .boss-hud .boss-end-card { pointer-events: auto; }
+    .boss-hud-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .boss-nameplate { width: min(460px, 68vw); padding: 12px 15px; border: 1px solid rgba(255,255,255,.17); border-radius: 12px; background: rgba(10,11,24,.76); box-shadow: 0 8px 30px rgba(0,0,0,.2); backdrop-filter: blur(10px); }
+    .boss-kicker { color: #ffc0e8; font-size: 10px; font-weight: 850; letter-spacing: .16em; }
+    .boss-title { margin: 4px 0 9px; font-size: clamp(15px, 2.6vw, 22px); font-weight: 900; letter-spacing: .07em; text-transform: uppercase; }
+    .boss-health-track, .player-health-track { height: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,.23); border-radius: 99px; background: rgba(0,0,0,.45); }
+    .boss-health-fill { width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ff4d9d, #ffb56a); box-shadow: 0 0 14px rgba(255,91,173,.7); transition: width .18s ease; }
+    .boss-health-copy { display: flex; justify-content: space-between; gap: 10px; margin-top: 5px; color: #ddd9e8; font-size: 11px; font-weight: 700; }
+    .boss-sound-button, .boss-fire-button, .boss-choice, .boss-end-card button { border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: rgba(13,14,30,.82); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+    .boss-sound-button { min-height: 42px; padding: 0 13px; }
+    .boss-hud-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; }
+    .player-readout { width: min(290px, 42vw); padding: 11px 13px; border: 1px solid rgba(255,255,255,.17); border-radius: 12px; background: rgba(10,11,24,.78); backdrop-filter: blur(9px); }
+    .player-health-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 12px; font-weight: 850; }
+    .player-health-fill { width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #39d9bb, #bbff8a); box-shadow: 0 0 12px rgba(92,255,205,.5); transition: width .18s ease; }
+    .boss-controls-hint { margin-top: 8px; color: #d3ccdf; font-size: 10px; line-height: 1.5; }
+    .boss-weapon { position: absolute; z-index: 2; right: 12%; bottom: -34px; width: clamp(180px, 27vw, 330px); height: clamp(95px, 15vw, 160px); filter: drop-shadow(0 12px 16px rgba(0,0,0,.7)); pointer-events: none; transform: perspective(350px) rotateY(-17deg) rotateX(5deg); transform-origin: bottom right; }
+    .weapon-body { position: absolute; right: 0; bottom: 15%; width: 74%; height: 29%; border: 2px solid #aeb8d1; border-radius: 10px 24px 12px 7px; background: linear-gradient(180deg, #8290a7, #323a4f 55%, #1b2031); }
+    .weapon-barrel { position: absolute; right: 65%; bottom: 30%; width: 38%; height: 12%; border: 2px solid #aeb8d1; border-radius: 6px 0 0 6px; background: linear-gradient(#8190a6, #22283a); }
+    .weapon-grip { position: absolute; right: 23%; bottom: 0; width: 22%; height: 42%; border-radius: 4px 4px 13px 10px; background: linear-gradient(90deg, #23283a, #59647a); transform: skew(-13deg); }
+    .weapon-stock { position: absolute; right: 72%; bottom: 21%; width: 21%; height: 23%; border-radius: 8px 3px 3px 8px; background: linear-gradient(#667188, #272d40); }
+    .boss-weapon.smg .weapon-body { width: 67%; height: 34%; }
+    .boss-weapon.smg .weapon-stock { right: 64%; width: 12%; }
+    .boss-weapon.smg .weapon-barrel { right: 62%; width: 31%; }
+    .boss-weapon.firing { animation: weapon-kick .095s ease-out; }
+    @keyframes weapon-kick { 50% { transform: perspective(350px) translate(5px, 9px) rotateY(-17deg) rotateX(5deg); } }
+    .boss-loadout, .boss-end-card { position: absolute; z-index: 5; top: 50%; left: 50%; width: min(520px, calc(100% - 32px)); padding: clamp(20px, 4vw, 34px); border: 1px solid rgba(255,255,255,.22); border-radius: 20px; background: rgba(12,13,28,.9); box-shadow: 0 24px 100px rgba(0,0,0,.58), 0 0 45px rgba(220,79,188,.15); text-align: center; backdrop-filter: blur(14px); transform: translate(-50%, -50%); }
+    .boss-loadout[hidden], .boss-end-card[hidden] { display: none; }
+    .boss-loadout h2, .boss-end-card h2 { margin: 7px 0; font-size: clamp(22px, 5vw, 34px); letter-spacing: .04em; }
+    .boss-loadout p, .boss-end-card p { margin: 8px 0 18px; color: #d2cede; font-size: 13px; line-height: 1.5; }
+    .boss-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .boss-choice { min-height: 90px; padding: 12px; border-color: rgba(255,166,224,.44); background: linear-gradient(145deg, rgba(123,52,134,.42), rgba(27,30,57,.95)); }
+    .boss-choice:hover, .boss-sound-button:hover, .boss-fire-button:hover, .boss-end-card button:hover { filter: brightness(1.2); }
+    .boss-choice span { display: block; font-size: 20px; }
+    .boss-choice small { display: block; margin-top: 5px; color: #e7d9ee; font-size: 10px; font-weight: 600; }
+    .boss-end-card button { min-height: 42px; padding: 0 18px; background: #df66bb; color: #17101d; }
+    .boss-end-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; }
+    .boss-end-card button.secondary { background: rgba(13,14,30,.82); color: #fff; }
+    .boss-damage-flash { position: absolute; z-index: 3; inset: 0; background: rgba(255,35,94,.32); opacity: 0; pointer-events: none; }
+    .boss-damage-flash.active { animation: damage-flash .28s ease-out; }
+    @keyframes damage-flash { 20% { opacity: 1; } 100% { opacity: 0; } }
+    .boss-fire-button { min-height: 54px; min-width: 90px; padding: 0 17px; background: rgba(255,86,174,.85); touch-action: none; }
+    .boss-touch-pad { display: none; }
+    .boss-touch-pad[hidden], .boss-fire-button[hidden], .boss-weapon[hidden] { display: none !important; }
+    .parkour-screen[hidden] { display: none; }
+    .parkour-screen { position: absolute; inset: 0; overflow: hidden; color: #fff9e9; background: linear-gradient(#9bd2dd 0 42%, #d2bd86 43%, #516c42 100%); perspective: 900px; perspective-origin: 50% 48%; touch-action: none; }
+    .parkour-restart { border-color: #e4d07b; background: rgba(24,34,27,.9); }
+    .parkour-world { position: absolute; inset: 0; overflow: visible; transform-style: preserve-3d; background: transparent; pointer-events: none; }
+    .parkour-sun { position: absolute; top: 10%; left: 73%; width: 70px; aspect-ratio: 1; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 75px rgba(255,231,154,.62); transform: translateZ(-1000px); }
+    .parkour-hills { position: absolute; top: 33%; left: -20%; width: 140%; height: 30%; background: linear-gradient(145deg, transparent 0 19%, #66825f 19.2% 37%, transparent 37.2%), linear-gradient(215deg, transparent 0 30%, #82925d 30.2% 52%, transparent 52.2%); transform: translateZ(-850px); }
+    .parkour-ground { position: absolute; top: 52%; left: -90%; width: 280%; height: 160%; border-top: 5px solid rgba(238,222,159,.8); background: repeating-linear-gradient(0deg, transparent 0 58px, rgba(247,229,165,.35) 60px 62px), repeating-linear-gradient(90deg, transparent 0 72px, rgba(247,229,165,.35) 74px 76px), linear-gradient(#8a8051, #344737); transform: rotateX(76deg) translateZ(-80px); transform-origin: top center; }
+    .parkour-rail { position: absolute; top: 50%; width: 24px; height: 700px; border: 2px solid rgba(255,239,183,.55); background: repeating-linear-gradient(0deg, #66724f 0 44px, #d6bd78 46px 50px); transform-style: preserve-3d; }
+    .parkour-rail.left { left: calc(50% - 460px); transform: translateZ(-500px) rotateY(8deg); }
+    .parkour-rail.right { left: calc(50% + 436px); transform: translateZ(-500px) rotateY(-8deg); }
+    .parkour-obstacle { position: absolute; top: 57%; left: 50%; width: clamp(150px, 30vw, 300px); height: 72px; border: 5px solid #e8c86f; border-radius: 12px 12px 4px 4px; background: linear-gradient(135deg, #8b5c37, #533d2c 60%, #302a24); box-shadow: 0 13px 0 #30271f, 0 18px 30px rgba(0,0,0,.4); transform: translate(-50%, -50%) translateZ(calc(var(--obstacle-z) + var(--player-progress, 0px))); }
+    .parkour-obstacle::before { position: absolute; top: 100%; left: 12%; width: 16px; height: 90px; background: #61452f; content: ""; }
+    .parkour-obstacle::after { position: absolute; top: 100%; right: 12%; width: 16px; height: 90px; background: #61452f; content: ""; }
+    .parkour-obstacle span { position: absolute; top: 8px; left: 0; width: 100%; color: #fff0bd; font-size: 11px; font-weight: 900; letter-spacing: .16em; text-align: center; text-shadow: 0 2px #493525; }
+    .parkour-end-wall { position: absolute; top: 47%; left: 50%; display: grid; width: min(66vw, 620px); height: min(48vh, 390px); place-items: center; overflow: hidden; border: 12px solid #5b442e; background: repeating-linear-gradient(0deg, transparent 0 78px, rgba(61,46,34,.48) 80px 84px), repeating-linear-gradient(90deg, #d8c6a0 0 118px, #c9b58e 120px 124px); box-shadow: inset 0 0 60px rgba(82,53,28,.25), 0 20px 60px rgba(0,0,0,.4); transform: translate(-50%, -50%) translateZ(calc(-1500px + var(--player-progress, 0px))); }
+    .parkour-end-wall::before, .parkour-end-wall::after { position: absolute; top: -10px; bottom: -10px; width: 12px; background: #5b442e; content: ""; }
+    .parkour-end-wall::before { left: 33%; }
+    .parkour-end-wall::after { left: 66%; }
+    .parkour-wall-label { color: rgba(83,61,40,.75); font-size: clamp(17px, 4vw, 34px); font-weight: 950; letter-spacing: .22em; text-shadow: 0 2px rgba(255,255,255,.35); }
+    .parkour-splats { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .parkour-splat { position: absolute; width: 46px; height: 42px; border: 2px solid rgba(57,35,24,.4); border-radius: 44% 56% 61% 39% / 49% 38% 62% 51%; background: radial-gradient(circle at 35% 32%, #9a643c, #56351f 70%); box-shadow: 0 2px 6px rgba(52,35,20,.5); transform: rotate(var(--splat-rotation)); animation: splat-pop .2s ease-out both; }
+    .parkour-splat::before, .parkour-splat::after { position: absolute; width: 13px; height: 15px; border-radius: 50%; background: #624027; content: ""; }
+    .parkour-splat::before { top: -9px; left: 6px; }
+    .parkour-splat::after { right: -7px; bottom: 1px; }
+    @keyframes splat-pop { from { opacity: 0; scale: .2; } to { opacity: 1; scale: 1; } }
+    .parkour-hud { position: absolute; z-index: 4; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(12px, 3vw, 28px); pointer-events: none; }
+    .parkour-hud button { pointer-events: auto; }
+    .parkour-hud-top, .parkour-hud-bottom { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .parkour-title-card, .parkour-status-card { padding: 10px 13px; border: 1px solid rgba(255,255,255,.28); border-radius: 12px; background: rgba(24,34,27,.72); box-shadow: 0 8px 26px rgba(0,0,0,.18); backdrop-filter: blur(8px); }
+    .parkour-title-card strong { display: block; font-size: clamp(14px, 2.5vw, 20px); letter-spacing: .06em; text-transform: uppercase; }
+    .parkour-title-card span, .parkour-status-card { color: #e6e1ca; font-size: 11px; line-height: 1.5; }
+    .parkour-progress { width: min(260px, 42vw); height: 8px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: rgba(0,0,0,.4); }
+    .parkour-progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9dca58, #fff08a); transition: width .12s linear; }
+    .parkour-view { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; border: 1px solid rgba(255,255,255,.72); border-radius: 50%; box-shadow: 0 0 10px rgba(255,255,255,.3); transform: translate(-50%, -50%); pointer-events: none; }
+    .parkour-view::before, .parkour-view::after { position: absolute; top: 11px; left: 4px; width: 16px; height: 2px; background: rgba(255,255,255,.82); content: ""; }
+    .parkour-view::after { transform: rotate(90deg); }
+    .parkour-hands { position: absolute; right: 7%; bottom: -36px; width: 180px; height: 150px; border-radius: 50% 50% 0 0; background: radial-gradient(ellipse at 50% 25%, #78513c 0 35%, transparent 36%), radial-gradient(ellipse at 25% 80%, #9a6d4e 0 34%, transparent 35%), radial-gradient(ellipse at 76% 82%, #9a6d4e 0 34%, transparent 35%); filter: drop-shadow(0 0 9px rgba(0,0,0,.5)); transform: translateY(calc(var(--jump-height, 0px) * -1)); pointer-events: none; }
+    .parkour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: auto; }
+    .parkour-button { min-height: 42px; padding: 0 13px; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; background: rgba(24,34,27,.82); color: #fff9e9; font: inherit; font-size: 11px; font-weight: 850; cursor: pointer; touch-action: none; }
+    .parkour-button.primary { border-color: #e4d07b; background: #d7bd64; color: #282317; }
+    .parkour-button:disabled { opacity: .48; cursor: not-allowed; }
+    .parkour-smear-desktop { position: absolute; z-index: 5; right: 28px; bottom: 28px; }
+    .parkour-touch-controls { display: none; gap: 6px; align-self: flex-end; pointer-events: auto; }
+    .parkour-touch-controls .parkour-button { min-width: 54px; }
+    .parkour-screen.dragging { cursor: grabbing; }
+    @media (max-width: 600px), (hover: none) and (pointer: coarse) {
+      body.boss-mode { min-height: 100dvh; }
+      .boss-screen { min-height: 100dvh; }
+      .boss-stage { position: fixed; inset: 0; }
+      .boss-titan { top: 40%; width: min(92vw, calc((100dvh - 190px) * 16 / 9)); min-width: 0; max-height: calc(100dvh - 190px); border-radius: 13px; }
+      .boss-titan.portrait { width: min(80vw, calc((100dvh - 130px) * 9 / 16)); max-height: calc(100dvh - 130px); aspect-ratio: 9 / 16; }
+      .boss-hud { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+      .boss-hud-top { gap: 8px; }
+      .boss-nameplate { width: min(60vw, 390px); padding: 9px 10px; }
+      .boss-kicker { font-size: 8px; }
+      .boss-health-copy { font-size: 9px; }
+      .boss-sound-button { min-height: 44px; padding: 0 10px; font-size: 10px; }
+      .boss-hud-bottom { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); align-items: flex-end; flex-direction: column; gap: 8px; padding: 0; }
+      .player-readout { width: min(45vw, 275px); padding: 9px 10px; }
+      .boss-controls-hint { max-width: 230px; font-size: 9px; }
+      .boss-weapon { right: 8%; width: 42vw; height: 24vw; bottom: -20px; }
+      .boss-fire-button { min-height: 54px; min-width: 82px; padding: 0 14px; font-size: 12px; }
+      .boss-brain-cell { width: 62px; height: 62px; font-size: 32px; }
+      .boss-touch-pad { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 46px); gap: 6px; transform: none; pointer-events: auto; touch-action: none; }
+      .boss-touch-pad button { min-width: 48px; min-height: 46px; border: 1px solid rgba(255,255,255,.35); border-radius: 11px; background: rgba(13,14,30,.88); color: white; font: inherit; font-size: 19px; font-weight: 900; touch-action: none; }
+      .boss-touch-pad button[data-key="w"] { grid-column: 2; grid-row: 1; }
+      .boss-touch-pad button[data-key="a"] { grid-column: 1; grid-row: 2; }
+      .boss-touch-pad button[data-key="s"] { grid-column: 2; grid-row: 2; }
+      .boss-touch-pad button[data-key="d"] { grid-column: 3; grid-row: 2; }
+      .boss-loadout, .boss-end-card { width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; padding: 18px; }
+      .boss-end-actions { flex-direction: column; }
+      .boss-end-card button { width: 100%; min-height: 48px; }
+      .boss-loadout, .boss-end-card { scrollbar-width: thin; }
+      .parkour-hud { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+      .parkour-hud-top { align-items: stretch; flex-direction: column; gap: 8px; }
+      .parkour-title-card { width: 100%; }
+      .parkour-actions { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .parkour-actions .parkour-button { min-height: 46px; }
+      .parkour-title-card { padding: 8px 10px; }
+      .parkour-status-card { max-width: none; padding: 8px 10px; font-size: 10px; }
+      .parkour-hud-bottom { align-items: stretch; flex-direction: column; }
+      .parkour-touch-controls { display: flex; }
+      .parkour-touch-controls { align-self: stretch; flex-wrap: wrap; justify-content: flex-start; }
+      .parkour-touch-controls .parkour-button { flex: 1 1 54px; min-width: 54px; min-height: 46px; }
+      .parkour-button { min-height: 46px; padding: 0 10px; font-size: 11px; }
+      .parkour-smear-desktop { display: none; }
+      .parkour-hands { right: 1%; transform: scale(.75) translateY(calc(var(--jump-height, 0px) * -1)); transform-origin: bottom right; }
+      .parkour-end-wall { width: 84vw; height: 43vh; }
+    }
+
+    @media (max-width: 760px) {
+      .shell {
+        width: min(540px, calc(100% - 24px));
+        padding-top: max(12px, env(safe-area-inset-top));
+        padding-bottom: max(16px, env(safe-area-inset-bottom));
+      }
+      header { margin-bottom: 12px; }
+      .brand-mark { width: 38px; height: 38px; border-radius: 11px; }
+      .subtitle { font-size: 10px; }
+      .game-layout { grid-template-columns: 1fr; }
+      .stats {
+        position: sticky;
+        z-index: 20;
+        top: max(6px, env(safe-area-inset-top));
+        padding: 5px;
+        border: 1px solid rgba(48,49,41,.78);
+        border-radius: 15px;
+        background: rgba(16,17,15,.88);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 8px 22px rgba(0,0,0,.18);
+      }
+      .stat { min-height: 58px; border: 0; background: transparent; box-shadow: none; }
+      .arena { height: clamp(300px, 42vh, 360px); }
+      .shop { height: auto; max-height: none; overflow: visible; }
+      .shop-footer { min-height: 44px; }
+      .shop-footer button, .buy-button, .ability-button, .prestige-button,
+      .leaderboard-button, .audio-control, .reset-control,
+      .upgrade-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .upgrade { grid-template-columns: 34px minmax(0, 1fr) 72px; }
+      .click-target { width: min(250px, 82%, 32vh); }
+      .leaderboard-panel { margin-top: 10px; }
+      .leaderboard-table th, .leaderboard-table td { padding: 9px 8px; }
+    }
+    @media (max-width: 450px) {
+      .shell { width: calc(100% - 16px); }
+      .event-badge { max-width: 126px; padding: 8px 9px; font-size: 9px; }
+      .event-badge { white-space: nowrap; }
+      .brand { gap: 8px; }
+      .brand-mark { width: 36px; height: 36px; }
+      h1 { font-size: 17px; }
+      .stats { gap: 7px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat { min-height: 52px; padding: 7px 9px; }
+      .stat-label { font-size: 9px; letter-spacing: .06em; }
+      .stat-value { margin-top: 2px; font-size: 17px; }
+      .arena { height: clamp(280px, 38vh, 330px); padding: 12px 10px; }
+      .arena-top { font-size: 9px; }
+      .click-target { width: min(220px, 82%, 29vh); }
+      .click-hint { font-size: 10px; text-align: center; }
+      .shop { padding: 12px; }
+      .upgrade-list { grid-template-columns: 1fr; }
+      .upgrade { min-height: 68px; }
+      .ability-row { min-height: 58px; }
+      .leaderboard-auth-form, .promo-form { align-items: stretch; flex-direction: column; }
+      .leaderboard-auth-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .leaderboard-name-form { align-items: stretch; flex-direction: column; }
+      .leaderboard-button { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">◉</div>
+        <div>
+          <h1>Brainwash Event Sim</h1>
+          <p class="subtitle">One click closer to the event</p>
+        </div>
+      </div>
+      <div class="event-badge"><span class="live-dot" aria-hidden="true"></span> EVENT SIGNAL ACTIVE</div>
+    </header>
+
+    <section class="stats" aria-label="Game stats">
+      <div class="stat"><div class="stat-label">Brain cells</div><div class="stat-value" id="brain-cells">0</div></div>
+      <div class="stat"><div class="stat-label">Per click</div><div class="stat-value" id="per-click">1 <small>cells</small></div></div>
+      <div class="stat"><div class="stat-label">Per second</div><div class="stat-value" id="per-second">0 <small>cells</small></div></div>
+      <div class="stat"><div class="stat-label">Output boost</div><div class="stat-value" id="output-boost">×1</div></div>
+    </section>
+
+    <div class="game-layout">
+      <section class="panel arena" aria-label="Click the event image to earn brain cells">
+        <div class="arena-top">
+          <span>Transmission 07 / 02</span>
+          <span class="signal"><span class="live-dot" aria-hidden="true"></span> LIVE</span>
+        </div>
+        <div class="laser-alert" id="laser-alert" role="status" aria-live="polite" hidden>LASER GORILLA! CLICK IT FOR 5× CELLS!</div>
+        <div class="gorilla-lineup" id="gorilla-lineup"></div>
+        <div class="click-hint" id="click-hint">CLICK THE FACE <strong>·</strong> EARN BRAIN CELLS <strong>·</strong> HEAR THE SIGNAL</div>
+      </section>
+
+      <section class="panel shop" aria-labelledby="shop-title">
+        <div class="shop-heading">
+          <div><h2 id="shop-title">Signal upgrades</h2><p>Boost your brainwash operation.</p></div>
+          <span class="shop-icon" aria-hidden="true">✳</span>
+        </div>
+        <div class="prestige-card">
+          <div class="prestige-top">
+            <span class="prestige-title">♻ Brainwave reboot</span>
+            <span class="prestige-rank" id="prestige-rank">PRESTIGE 0</span>
+          </div>
+          <p class="prestige-copy" id="prestige-copy">Restart your run for a permanent output multiplier. Your lifetime progress stays.</p>
+          <div class="prestige-meter" id="prestige-meter" role="progressbar" aria-label="Progress toward run cap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="prestige-fill" id="prestige-fill"></div>
+          </div>
+          <div class="prestige-action">
+            <span class="prestige-next" id="prestige-next">Next boost: ×1.5</span>
+            <button class="prestige-button" id="prestige-button" type="button" disabled>KEEP EARNING</button>
+          </div>
+        </div>
+        <section class="achievement-panel" aria-labelledby="achievement-title">
+          <div class="achievement-heading" id="achievement-title">🏆 Playtime achievements</div>
+          <div class="achievement-note">Time counts while this game tab is visible. Each boost is one-use.</div>
+          <div class="ability-row">
+            <div>
+              <div class="ability-name">Focused Five <span class="ability-time" id="five-minute-time">0:00 / 5:00</span></div>
+              <div class="ability-reward">10× output for 30 seconds</div>
+              <div class="ability-meter" id="five-minute-meter" role="progressbar" aria-label="Progress to Focused Five" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="ability-fill" id="five-minute-fill"></div></div>
+            </div>
+            <button class="ability-button" id="five-minute-button" type="button" disabled>LOCKED</button>
+          </div>
+          <div class="ability-row">
+            <div>
+              <div class="ability-name">Half-Hour Brainwash <span class="ability-time" id="thirty-minute-time">0:00 / 30:00</span></div>
+              <div class="ability-reward">50× output for 15 seconds</div>
+              <div class="ability-meter" id="thirty-minute-meter" role="progressbar" aria-label="Progress to Half-Hour Brainwash" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="ability-fill" id="thirty-minute-fill"></div></div>
+            </div>
+            <button class="ability-button" id="thirty-minute-button" type="button" disabled>LOCKED</button>
+          </div>
+        </section>
+        <section class="discord-reward" aria-labelledby="discord-reward-title">
+          <div class="discord-reward-heading">
+            <span id="discord-reward-title">Discord supply drop</span>
+            <span class="discord-reward-badge">ONE USE</span>
+          </div>
+          <p class="discord-reward-copy">Join the server to unlock <strong>30× output for 15 seconds</strong>. The reward stays ready until you choose to activate it.</p>
+          <div class="discord-reward-actions">
+            <a class="discord-join-link" id="discord-join-link" href="#" target="_blank" rel="noopener noreferrer">JOIN DISCORD</a>
+            <button class="ability-button" id="discord-reward-button" type="button" disabled>LOCKED</button>
+          </div>
+          <div class="discord-reward-status" id="discord-reward-status" role="status" aria-live="polite"></div>
+        </section>
+        <div class="upgrade-list" id="upgrade-list"></div>
+        <div class="shop-footer">
+          <button class="audio-control" id="audio-toggle" type="button">♫ Sound: on</button>
+          <button class="reset-control" id="reset-button" type="button">Reset game</button>
+        </div>
+        <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+      </section>
+    </div>
+    <section class="panel leaderboard-panel" aria-labelledby="leaderboard-title">
+      <div class="leaderboard-heading">
+        <div>
+          <h2 id="leaderboard-title">Global leaderboard</h2>
+          <p>Choose a name to put your score on the board.</p>
+        </div>
+        <button class="leaderboard-button" id="leaderboard-refresh" type="button">REFRESH</button>
+      </div>
+      <div class="leaderboard-auth" id="leaderboard-auth">
+        <div class="leaderboard-auth-heading">Leaderboard account</div>
+        <form class="leaderboard-auth-form" id="leaderboard-auth-form">
+          <label class="leaderboard-auth-label" for="leaderboard-auth-username">
+            Username
+            <input class="leaderboard-auth-input" id="leaderboard-auth-username" type="text" minlength="3" maxlength="16" autocomplete="username" pattern="[A-Za-z0-9_-]{3,16}" required>
+          </label>
+          <label class="leaderboard-auth-label" for="leaderboard-auth-password">
+            Password
+            <input class="leaderboard-auth-input" id="leaderboard-auth-password" type="password" minlength="6" autocomplete="current-password" required>
+          </label>
+          <div class="leaderboard-auth-actions">
+            <button class="leaderboard-button" type="submit">LOG IN</button>
+            <button class="leaderboard-button" id="leaderboard-signup" type="button">SIGN UP</button>
+          </div>
+        </form>
+        <div class="leaderboard-account" id="leaderboard-account" hidden>
+          <span>Logged in as <strong id="leaderboard-account-name"></strong></span>
+          <button class="leaderboard-button" id="leaderboard-logout" type="button">LOG OUT</button>
+        </div>
+        <p class="leaderboard-auth-status" id="leaderboard-auth-status" role="status" aria-live="polite"></p>
+      </div>
+      <form class="leaderboard-name-form" id="leaderboard-name-form">
+        <label class="leaderboard-name-label" for="leaderboard-name">
+          Your leaderboard name
+          <input class="leaderboard-name-input" id="leaderboard-name" name="username" type="text" minlength="3" maxlength="16" autocomplete="nickname" pattern="[A-Za-z0-9 _\-]{3,16}" required>
+        </label>
+        <button class="leaderboard-button" id="leaderboard-name-save" type="submit">SET NAME</button>
+      </form>
+      <section class="admin-panel" id="leaderboard-admin-panel" hidden>
+        <form class="promo-form" id="promo-form">
+          <label class="promo-label" for="promo-code">
+            REDEEM PROMO CODE
+            <input class="promo-input" id="promo-code" type="password" autocomplete="off" placeholder="Enter code">
+          </label>
+          <button class="leaderboard-button" type="submit">REDEEM</button>
+        </form>
+        <div id="admin-tools" hidden>
+          <form class="promo-form" id="admin-self-form">
+            <label class="promo-label" for="admin-self-prestige">
+              My game prestige
+              <input class="promo-input" id="admin-self-prestige" type="number" min="0" step="1" placeholder="0">
+            </label>
+            <button class="leaderboard-button" type="submit">SET MY PRESTIGE</button>
+          </form>
+        </div>
+        <p class="admin-status" id="admin-status" role="status" aria-live="polite"></p>
+      </section>
+      <p class="leaderboard-status" id="leaderboard-status" role="status" aria-live="polite"></p>
+      <div class="leaderboard-table-wrap">
+        <table class="leaderboard-table">
+          <thead><tr><th>Rank</th><th>Player</th><th>Prestige</th><th>Lifetime cells</th><th id="leaderboard-admin-header" hidden>Admin</th></tr></thead>
+          <tbody id="leaderboard-rows"><tr><td class="leaderboard-empty" colspan="4">Leaderboard setup required.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <footer>Progress saves on this device.</footer>
+    <section class="boss-screen" id="boss-screen" aria-label="Prestige 8 boss fight" hidden>
+      <video class="boss-menu-video" id="boss-menu-video" src="assets/prestige-eight-boss.mp4" preload="none" loop playsinline muted aria-label="Prestige 8 menu video overlay"></video>
+      <div class="boss-stage" id="boss-stage" tabindex="0" aria-label="3D boss arena. Use WASD or arrow keys to dodge, and click or press Space to fire.">
+        <div class="boss-world" id="boss-world">
+          <div class="boss-sky" aria-hidden="true"></div>
+          <div class="boss-floor" aria-hidden="true"></div>
+          <div class="boss-titan" id="boss-titan">
+            <video class="boss-video" id="boss-video" src="assets/prestige-eight-boss.mp4" preload="none" loop playsinline muted aria-label="Boss video"></video>
+          </div>
+          <div id="boss-projectiles" aria-hidden="true"></div>
+        </div>
+        <div class="boss-crosshair" aria-hidden="true"></div>
+        <div class="boss-damage-flash" id="boss-damage-flash" aria-hidden="true"></div>
+        <div class="boss-hud">
+          <div class="boss-hud-top">
+            <div class="boss-nameplate">
+              <div class="boss-kicker">PRESTIGE VIII · FINAL TRANSMISSION</div>
+              <div class="boss-title">Brain Cell Titan</div>
+              <div class="boss-health-track" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="500000" aria-valuenow="500000"><div class="boss-health-fill" id="boss-health-fill"></div></div>
+              <div class="boss-health-copy"><span>BOSS</span><span id="boss-health-value">500,000 / 500,000</span></div>
+            </div>
+            <button class="boss-sound-button" id="boss-sound-toggle" type="button" aria-label="Toggle video sound">♫ SOUND: ON</button>
+          </div>
+          <div class="boss-hud-bottom">
+            <div class="player-readout">
+              <div class="player-health-label"><span>YOUR HEALTH</span><span id="player-health-value">10,000 / 10,000</span></div>
+              <div class="player-health-track" role="progressbar" aria-label="Your health" aria-valuemin="0" aria-valuemax="10000" aria-valuenow="10000"><div class="player-health-fill" id="player-health-fill"></div></div>
+              <div class="boss-controls-hint" id="boss-controls-hint" role="status" aria-live="polite">WASD / arrows: move & dodge · Click / Space: fire</div>
+            </div>
+            <button class="boss-fire-button" id="boss-fire-button" type="button" aria-label="Hold to fire">FIRE</button>
+          </div>
+          <div class="boss-touch-pad" aria-label="Touch movement controls">
+            <button type="button" data-key="w" aria-label="Move forward">▲</button>
+            <button type="button" data-key="a" aria-label="Move left">◀</button>
+            <button type="button" data-key="s" aria-label="Move backward">▼</button>
+            <button type="button" data-key="d" aria-label="Move right">▶</button>
+          </div>
+        </div>
+        <div class="boss-weapon" id="boss-weapon" aria-hidden="true"><div class="weapon-stock"></div><div class="weapon-barrel"></div><div class="weapon-body"></div><div class="weapon-grip"></div></div>
+        <div class="boss-loadout" id="boss-loadout">
+          <div class="boss-kicker">THE SIMULATION ENDS HERE</div>
+          <h2>Choose your loadout</h2>
+          <p>Clear the arena and face the video boss. You have 10,000 health; the Brain Cell Titan has 500,000.</p>
+          <div class="boss-choices">
+            <button class="boss-choice" type="button" data-weapon="ar15"><span>AR-15</span><small>Heavy hits · slower fire</small></button>
+            <button class="boss-choice" type="button" data-weapon="smg"><span>SMG</span><small>Quick hits · rapid fire</small></button>
+          </div>
+        </div>
+        <div class="boss-end-card" id="boss-end-card" hidden role="status" aria-live="polite">
+          <div class="boss-kicker" id="boss-end-kicker">ENCOUNTER OVER</div>
+          <h2 id="boss-end-title">Try again</h2>
+          <p id="boss-end-copy"></p>
+          <div class="boss-end-actions">
+            <button id="boss-parkour" type="button" hidden>ENTER GORILLA PARKOUR</button>
+            <button class="secondary" id="boss-retry" type="button">RETRY FIGHT</button>
+            <button class="secondary" id="boss-continue-prestige" type="button" hidden>CONTINUE TO PRESTIGE 9</button>
+          </div>
+        </div>
+      </div>
+      <section class="parkour-screen" id="parkour-screen" aria-label="First-person gorilla parkour" tabindex="-1" hidden>
+        <div class="parkour-world" id="parkour-world" aria-hidden="true">
+          <div class="parkour-sun"></div>
+          <div class="parkour-hills"></div>
+          <div class="parkour-ground"></div>
+          <div class="parkour-rail left"></div>
+          <div class="parkour-rail right"></div>
+          <div class="parkour-obstacle" style="--obstacle-z: -230px"><span>JUMP</span></div>
+          <div class="parkour-obstacle" style="--obstacle-z: -430px"><span>JUMP</span></div>
+          <div class="parkour-obstacle" style="--obstacle-z: -630px"><span>JUMP</span></div>
+          <div class="parkour-obstacle" style="--obstacle-z: -820px"><span>JUMP</span></div>
+          <div class="parkour-end-wall" id="parkour-end-wall">
+            <span class="parkour-wall-label">GORILLA FINISH WALL</span>
+            <div class="parkour-splats" id="parkour-splats"></div>
+          </div>
+        </div>
+        <div class="parkour-view" aria-hidden="true"></div>
+        <div class="parkour-hands" aria-hidden="true"></div>
+        <div class="parkour-hud">
+          <div class="parkour-hud-top">
+            <div class="parkour-title-card">
+              <strong>Gorilla parkour</strong>
+              <span>First person · reach the wall and leave your mark</span>
+              <div class="parkour-progress" id="parkour-progress" role="progressbar" aria-label="Parkour course progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="parkour-progress-fill" id="parkour-progress-fill"></div></div>
+            </div>
+            <div class="parkour-actions"><button class="parkour-button parkour-restart" id="parkour-restart" type="button">RESTART COURSE</button><button class="parkour-button" id="parkour-exit" type="button">BACK TO VICTORY</button></div>
+          </div>
+          <div class="parkour-hud-bottom">
+            <div class="parkour-status-card" id="parkour-status" role="status" aria-live="polite">WASD / arrows to move · Space to jump · E to splat the wall</div>
+            <div class="parkour-touch-controls" aria-label="Touch controls">
+              <button class="parkour-button" type="button" data-parkour-hold="a" aria-label="Move left">◀</button>
+              <button class="parkour-button primary" type="button" data-parkour-hold="w" aria-label="Move forward">▲</button>
+              <button class="parkour-button" type="button" data-parkour-hold="d" aria-label="Move right">▶</button>
+              <button class="parkour-button" id="parkour-jump" type="button">JUMP</button>
+              <button class="parkour-button primary parkour-smear-action" id="parkour-smear-mobile" type="button" disabled>SPLAT WALL</button>
+            </div>
+          </div>
+        </div>
+        <button class="parkour-button primary parkour-smear-desktop parkour-smear-action" id="parkour-smear" type="button" disabled>SPLAT WALL</button>
+      </section>
+    </section>
+  </main>
+
+  <audio id="prestige-audio" src="assets/prestige-sound.mp3" preload="none"></audio>
+
+  <script src="supabase-config.js"></script>
+  <script src="assets/prestige-eight-boss.js"></script>
+  <script src="assets/gorilla-parkour.js"></script>
+  <script>
+    const SAVE_KEY = "brainwash-event-sim-save";
+    const LEADERBOARD_NAME_KEY = "brainwash-leaderboard-name";
+    const LEADERBOARD_PLAYER_KEY = "brainwash-leaderboard-player";
+    const AUTH_SESSION_KEY = "brainwash-leaderboard-session";
+    const PRESTIGE_BASE = 25000;
+    const PRESTIGE_BOOST = 1.5;
+    const leaderboardConfig = window.BRAINWASH_SUPABASE_CONFIG || {};
+    const leaderboardUrl = typeof leaderboardConfig.url === "string" ? leaderboardConfig.url.trim().replace(/\/+$/, "") : "";
+    const leaderboardAnonKey = typeof leaderboardConfig.anonKey === "string" ? leaderboardConfig.anonKey.trim() : "";
+    const discordInviteUrl = typeof leaderboardConfig.discordInviteUrl === "string" ? leaderboardConfig.discordInviteUrl.trim() : "";
+    const playtimeAchievements = [
+      { id: "focusedFive", buttonId: "five-minute-button", timeId: "five-minute-time", meterId: "five-minute-meter", fillId: "five-minute-fill", title: "Focused Five", unlockSeconds: 5 * 60, multiplier: 10, durationSeconds: 30 },
+      { id: "halfHour", buttonId: "thirty-minute-button", timeId: "thirty-minute-time", meterId: "thirty-minute-meter", fillId: "thirty-minute-fill", title: "Half-Hour Brainwash", unlockSeconds: 30 * 60, multiplier: 50, durationSeconds: 15 }
+    ];
+    const discordReward = { id: "discordDrop", title: "Discord supply drop", multiplier: 30, durationSeconds: 15 };
+    const timedBoosts = [...playtimeAchievements, discordReward];
+    const upgrades = [
+      { id: "reps", name: "Gorilla reps", icon: "💪", description: "+1 brain cell per click", baseCost: 25, costGrowth: 1.18, clickBonus: 1, income: 0 },
+      { id: "mini", name: "Mini monkey clicker", icon: "🐒", description: "+1 automatic click per second (max 10)", baseCost: 100, costGrowth: 1.22, clickBonus: 0, income: 0, autoClicks: 1, maxOwned: 10 },
+      { id: "echo", name: "Echo chamber", icon: "📡", description: "+1 brain cell per second", baseCost: 60, costGrowth: 1.2, clickBonus: 0, income: 1 },
+      { id: "reactor", name: "Brainrot reactor", icon: "⚡", description: "+5 brain cells per second", baseCost: 250, costGrowth: 1.24, clickBonus: 0, income: 5 },
+      { id: "choir", name: "Gorilla choir", icon: "🎤", description: "+5 brain cells per click", baseCost: 650, costGrowth: 1.28, clickBonus: 5, income: 0 },
+      { id: "meme-cannon", name: "Meme cannon", icon: "📣", description: "+25 brain cells per second", baseCost: 1500, costGrowth: 1.3, clickBonus: 0, income: 25 },
+      { id: "satellite", name: "Signal satellite", icon: "🛰️", description: "+100 brain cells per second", baseCost: 6000, costGrowth: 1.32, clickBonus: 0, income: 100 },
+      { id: "horde", name: "Mini monkey horde", icon: "🐵", description: "+3 automatic clicks per second (max 10)", baseCost: 12000, costGrowth: 1.35, clickBonus: 0, income: 0, autoClicks: 3, maxOwned: 10 },
+      { id: "serum", name: "Viral serum", icon: "🧪", description: "+100 brain cells per click", baseCost: 25000, costGrowth: 1.38, clickBonus: 100, income: 0 },
+      { id: "glitch", name: "Reality glitch", icon: "🌀", description: "Increases all cell output by 10% (max 30)", baseCost: 50000, costGrowth: 1.5, clickBonus: 0, income: 0, multiplier: 1.1, maxOwned: 30 },
+      { id: "plasma", name: "Plasma reactor", icon: "☄️", description: "+1,000 brain cells per second", baseCost: 100000, costGrowth: 1.45, clickBonus: 0, income: 1000 },
+      { id: "throne", name: "Golden gorilla throne", icon: "👑", description: "+500 brain cells per click", baseCost: 150000, costGrowth: 1.5, clickBonus: 500, income: 0 },
+      { id: "singularity", name: "Event horizon", icon: "🌌", description: "Increases all cell output by 10% (max 30)", baseCost: 1000000, costGrowth: 1.75, clickBonus: 0, income: 0, multiplier: 1.1, maxOwned: 30 }
+    ];
+
+    function freshBossFightState() {
+      return { playerHealth: 10000, bossHealth: 500000, weapon: null, started: false, defeated: false, cleared: false };
+    }
+
+    const freshState = () => ({
+      cells: 0, clicks: 0, runEarned: 0, lifetimeCells: 0, lifetimeClicks: 0, prestiges: 0,
+      playtimeSeconds: 0, usedAbilities: Object.fromEntries(playtimeAchievements.map((achievement) => [achievement.id, false])), activeBoost: null,
+      discordJoinStarted: false, discordRewardUnlocked: false, discordRewardUsed: false,
+      soundOn: true, owned: Object.fromEntries(upgrades.map((upgrade) => [upgrade.id, 0])),
+      bossFight: freshBossFightState()
+    });
+    let state = freshState();
+    let lastVisibleAt = document.visibilityState === "visible" ? Date.now() : 0;
+    let audioFailureShown = false;
+    let laserGorillaActive = false;
+    let laserGorillaTimeout = 0;
+    let renderedGorillaCount = -1;
+    let renderedLaserState = false;
+    let renderedRunMaxed = null;
+    let renderedVideoSource = null;
+    let leaderboardName = localStorage.getItem(LEADERBOARD_NAME_KEY) || "";
+    let authSession = null;
+    let isAdmin = false;
+    let leaderboardSyncTimeout = 0;
+    let leaderboardSyncInFlight = false;
+    let leaderboardSyncPending = false;
+    let leaderboardRefreshInFlight = false;
+    let lastLeaderboardRefreshAt = 0;
+    const cellsDisplay = document.getElementById("brain-cells");
+    const clickDisplay = document.getElementById("per-click");
+    const secondDisplay = document.getElementById("per-second");
+    const list = document.getElementById("upgrade-list");
+    const feedback = document.getElementById("feedback");
+    const prestigeAudio = document.getElementById("prestige-audio");
+    const leaderboardRefresh = document.getElementById("leaderboard-refresh");
+    const leaderboardStatus = document.getElementById("leaderboard-status");
+    const leaderboardRows = document.getElementById("leaderboard-rows");
+    const leaderboardNameForm = document.getElementById("leaderboard-name-form");
+    const leaderboardNameInput = document.getElementById("leaderboard-name");
+    const authForm = document.getElementById("leaderboard-auth-form");
+    const authUsernameInput = document.getElementById("leaderboard-auth-username");
+    const authPasswordInput = document.getElementById("leaderboard-auth-password");
+    const authSignupButton = document.getElementById("leaderboard-signup");
+    const authAccount = document.getElementById("leaderboard-account");
+    const authAccountName = document.getElementById("leaderboard-account-name");
+    const authLogoutButton = document.getElementById("leaderboard-logout");
+    const authStatus = document.getElementById("leaderboard-auth-status");
+    const adminPanel = document.getElementById("leaderboard-admin-panel");
+    const adminTools = document.getElementById("admin-tools");
+    const promoForm = document.getElementById("promo-form");
+    const promoCodeInput = document.getElementById("promo-code");
+    const adminSelfForm = document.getElementById("admin-self-form");
+    const adminSelfPrestigeInput = document.getElementById("admin-self-prestige");
+    const adminStatus = document.getElementById("admin-status");
+    const adminHeader = document.getElementById("leaderboard-admin-header");
+    const discordJoinLink = document.getElementById("discord-join-link");
+    const discordRewardButton = document.getElementById("discord-reward-button");
+    const discordRewardStatus = document.getElementById("discord-reward-status");
+
+    function applyStateData(data) {
+      try {
+        const parsed = typeof data === "string" ? JSON.parse(data) : data;
+        if (!parsed || !Number.isFinite(parsed.cells) || parsed.cells < 0 || !Number.isFinite(parsed.clicks) || parsed.clicks < 0) {
+          throw new Error("Invalid save data.");
+        }
+        state.cells = parsed.cells;
+        state.clicks = parsed.clicks;
+        state.runEarned = Number.isFinite(parsed.runEarned) && parsed.runEarned >= 0 ? parsed.runEarned : parsed.cells;
+        state.lifetimeCells = Number.isFinite(parsed.lifetimeCells) && parsed.lifetimeCells >= 0
+          ? parsed.lifetimeCells : state.runEarned;
+        state.lifetimeClicks = Number.isSafeInteger(parsed.lifetimeClicks) && parsed.lifetimeClicks >= 0
+          ? parsed.lifetimeClicks : parsed.clicks;
+        state.prestiges = Number.isSafeInteger(parsed.prestiges) && parsed.prestiges >= 0 ? parsed.prestiges : 0;
+        state.playtimeSeconds = Number.isFinite(parsed.playtimeSeconds) && parsed.playtimeSeconds >= 0 ? parsed.playtimeSeconds : 0;
+        state.discordJoinStarted = parsed.discordJoinStarted === true;
+        state.discordRewardUnlocked = parsed.discordRewardUnlocked === true;
+        state.discordRewardUsed = parsed.discordRewardUsed === true;
+        state.soundOn = parsed.soundOn !== false;
+        for (const achievement of playtimeAchievements) {
+          state.usedAbilities[achievement.id] = Boolean(parsed.usedAbilities && parsed.usedAbilities[achievement.id] === true);
+        }
+        const activeBoost = parsed.activeBoost;
+        const validBoost = activeBoost && timedBoosts.find((achievement) => achievement.id === activeBoost.id);
+        if (validBoost && activeBoost.multiplier === validBoost.multiplier
+          && Number.isFinite(activeBoost.endsAt) && activeBoost.endsAt > Date.now()) {
+          state.activeBoost = { id: validBoost.id, multiplier: validBoost.multiplier, endsAt: activeBoost.endsAt };
+        }
+        for (const upgrade of upgrades) {
+          const count = parsed.owned && parsed.owned[upgrade.id];
+          state.owned[upgrade.id] = Number.isSafeInteger(count) && count >= 0 ? count : 0;
+        }
+        const savedBoss = parsed.bossFight;
+        if (savedBoss && typeof savedBoss === "object") {
+          const defaults = freshBossFightState();
+          state.bossFight = {
+            playerHealth: Number.isFinite(savedBoss.playerHealth) ? Math.min(defaults.playerHealth, Math.max(0, savedBoss.playerHealth)) : defaults.playerHealth,
+            bossHealth: Number.isFinite(savedBoss.bossHealth) ? Math.min(defaults.bossHealth, Math.max(0, savedBoss.bossHealth)) : defaults.bossHealth,
+            weapon: savedBoss.weapon === "ar15" || savedBoss.weapon === "smg" ? savedBoss.weapon : null,
+            started: savedBoss.started === true,
+            defeated: savedBoss.defeated === true,
+            cleared: savedBoss.cleared === true || savedBoss.defeated === true || savedBoss.bossHealth === 0
+          };
+          if (state.bossFight.bossHealth === 0) state.bossFight.defeated = true;
+        } else {
+          state.bossFight = freshBossFightState();
+        }
+        return true;
+      } catch (error) {
+        localStorage.removeItem(SAVE_KEY);
+        feedback.textContent = "Your old save could not be read, so a fresh game was started.";
+        return false;
+      }
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(SAVE_KEY);
+      if (saved) applyStateData(saved);
+    }
+
+    function saveState() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      scheduleLeaderboardSync();
+    }
+
+    function authEmailForUsername(username) {
+      return `${username.toLowerCase()}@brainwash.local`;
+    }
+
+    async function supabaseAuthRequest(path, options = {}) {
+      const response = await fetch(`${leaderboardUrl}/auth/v1/${path}`, {
+        ...options,
+        headers: {
+          apikey: leaderboardAnonKey,
+          "Content-Type": "application/json",
+          ...(authSession && authSession.access_token ? { Authorization: `Bearer ${authSession.access_token}` } : {}),
+          ...(options.headers || {})
+        }
+      });
+      if (!response.ok) {
+        let message = `Authentication request failed (${response.status}).`;
+        try {
+          const details = await response.json();
+          message = details.error_description || details.msg || details.message || message;
+        } catch { /* Keep the status message when the response is not JSON. */ }
+        throw new Error(message);
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    async function supabaseRpc(name, body) {
+      if (!authSession || !authSession.access_token) throw new Error("Log in first.");
+      const response = await fetch(`${leaderboardUrl}/rest/v1/rpc/${name}`, {
+        method: "POST",
+        headers: {
+          apikey: leaderboardAnonKey,
+          Authorization: `Bearer ${authSession.access_token}`,
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      if (!response.ok) {
+        const details = (await response.text()).slice(0, 240);
+        if (response.status === 401) throw new Error("Your login expired. Please log in again.");
+        throw new Error(details || `Server request failed (${response.status}).`);
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    function authUsername() {
+      return authSession && authSession.user && typeof authSession.user.user_metadata?.username === "string"
+        ? authSession.user.user_metadata.username
+        : "";
+    }
+
+    function renderAuth() {
+      const loggedIn = Boolean(authSession && authSession.access_token);
+      authForm.hidden = loggedIn;
+      authAccount.hidden = !loggedIn;
+      authAccountName.textContent = authUsername() || "player";
+      adminPanel.hidden = false;
+      adminTools.hidden = !isAdmin;
+      adminHeader.hidden = !isAdmin;
+      if (!loggedIn && !isAdmin) adminStatus.textContent = "Log in first to redeem a promo code.";
+    }
+
+    async function refreshAdminStatus() {
+      if (!authSession) {
+        isAdmin = false;
+        renderAuth();
+        return;
+      }
+      try {
+        const result = await supabaseRpc("is_brainwash_admin", {});
+        isAdmin = result === true || result?.is_admin === true;
+      } catch {
+        isAdmin = false;
+      }
+      renderAuth();
+      if (lastLeaderboardRefreshAt) refreshLeaderboard();
+    }
+
+    function saveAuthSession(session) {
+      authSession = session && session.access_token && session.user ? session : null;
+      if (authSession) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(authSession));
+      else localStorage.removeItem(AUTH_SESSION_KEY);
+      const name = authUsername();
+      if (name) {
+        leaderboardName = name;
+        localStorage.setItem(LEADERBOARD_NAME_KEY, name);
+        leaderboardNameInput.value = name;
+      }
+      renderAuth();
+      refreshAdminStatus();
+    }
+
+    async function logInOrSignUp(signUp) {
+      const username = authUsernameInput.value.trim();
+      const password = authPasswordInput.value;
+      if (!/^[A-Za-z0-9_-]{3,16}$/.test(username)) {
+        authStatus.textContent = "Use a username with 3–16 letters, numbers, underscores, or hyphens.";
+        return;
+      }
+      if (password.length < 6) {
+        authStatus.textContent = "Passwords must be at least 6 characters.";
+        return;
+      }
+      const setupError = leaderboardSetupError();
+      if (setupError) {
+        authStatus.textContent = setupError;
+        return;
+      }
+      authStatus.textContent = signUp ? "Creating account..." : "Logging in...";
+      try {
+        const response = await supabaseAuthRequest(signUp ? "signup" : "token?grant_type=password", {
+          method: "POST",
+          body: JSON.stringify(signUp
+            ? { email: authEmailForUsername(username), password, data: { username } }
+            : { email: authEmailForUsername(username), password })
+        });
+        if (!response.access_token) {
+          authStatus.textContent = "Account created. Disable email confirmation in Supabase Auth, then log in here.";
+          return;
+        }
+        saveAuthSession(response);
+        authPasswordInput.value = "";
+        authStatus.textContent = `Logged in as ${username}.`;
+        scheduleLeaderboardSync(0);
+        refreshLeaderboard();
+      } catch (error) {
+        authStatus.textContent = error instanceof Error ? error.message : String(error);
+      }
+    }
+
+    async function logOut() {
+      try {
+        if (authSession) await supabaseAuthRequest("logout", { method: "POST" });
+      } catch { /* A local logout still works if the network is unavailable. */ }
+      authSession = null;
+      isAdmin = false;
+      localStorage.removeItem(AUTH_SESSION_KEY);
+      renderAuth();
+      authStatus.textContent = "Logged out.";
+      adminStatus.textContent = "";
+      leaderboardStatus.textContent = "Log in to submit your score.";
+    }
+
+    function restoreAuthSession() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || "null");
+        if (saved && saved.access_token && saved.user) {
+          authSession = saved;
+          const name = authUsername();
+          if (name) {
+            leaderboardName = name;
+            localStorage.setItem(LEADERBOARD_NAME_KEY, name);
+            leaderboardNameInput.value = name;
+          }
+        }
+      } catch {
+        localStorage.removeItem(AUTH_SESSION_KEY);
+      }
+      renderAuth();
+      refreshAdminStatus();
+    }
+
+    function leaderboardPlayerId() {
+      if (authSession && authSession.user && authSession.user.id) return authSession.user.id;
+      let playerId = localStorage.getItem(LEADERBOARD_PLAYER_KEY);
+      if (!playerId) {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+        playerId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+        localStorage.setItem(LEADERBOARD_PLAYER_KEY, playerId);
+      }
+      return playerId;
+    }
+
+    function setLeaderboardName(event) {
+      event.preventDefault();
+      if (!authSession) {
+        leaderboardStatus.textContent = "Log in before setting a leaderboard name.";
+        return;
+      }
+      const nextName = leaderboardNameInput.value.trim();
+      if (!/^[A-Za-z0-9_-]{3,16}$/.test(nextName)) {
+        leaderboardStatus.textContent = "Choose a name with 3–16 letters, numbers, spaces, underscores, or hyphens.";
+        return;
+      }
+      leaderboardName = nextName;
+      localStorage.setItem(LEADERBOARD_NAME_KEY, leaderboardName);
+      leaderboardNameInput.value = leaderboardName;
+      leaderboardStatus.textContent = `Name set to ${leaderboardName}. Submitting your score...`;
+      scheduleLeaderboardSync(0);
+    }
+
+    function leaderboardSetupError() {
+      if (!leaderboardUrl || !leaderboardAnonKey) {
+        return "Add your Supabase project URL and public anon key in supabase-config.js, then run supabase-setup.sql.";
+      }
+      try {
+        const parsedUrl = new URL(leaderboardUrl);
+        const localDevelopmentUrl = parsedUrl.hostname === "localhost" || parsedUrl.hostname === "127.0.0.1";
+        if (parsedUrl.protocol !== "https:" && !(localDevelopmentUrl && parsedUrl.protocol === "http:")) {
+          return "The Supabase project URL must use HTTPS.";
+        }
+        if (parsedUrl.pathname !== "/" || parsedUrl.search || parsedUrl.hash) {
+          return "Use the Supabase project URL without an extra path.";
+        }
+      } catch {
+        return "The Supabase project URL is invalid.";
+      }
+      return "";
+    }
+
+    function advancePrestige(requireConfirmation = true) {
+      const requirement = prestigeRequirement();
+      if (state.runEarned < requirement) return false;
+
+      const nextMultiplier = prestigeMultiplier() * PRESTIGE_BOOST;
+      if (requireConfirmation && !window.confirm(`Reboot this run? Brain cells and upgrades will reset, but lifetime progress stays. Your permanent output boost will become ×${formatMultiplier(nextMultiplier)}.`)) {
+        return false;
+      }
+      const lifetimeCells = state.lifetimeCells;
+      const lifetimeClicks = state.lifetimeClicks;
+      const playtimeSeconds = state.playtimeSeconds;
+      const usedAbilities = state.usedAbilities;
+      const activeBoost = state.activeBoost && state.activeBoost.endsAt > Date.now() ? state.activeBoost : null;
+      const discordJoinStarted = state.discordJoinStarted;
+      const discordRewardUnlocked = state.discordRewardUnlocked;
+      const discordRewardUsed = state.discordRewardUsed;
+      const soundOn = state.soundOn;
+      const prestiges = state.prestiges + 1;
+      window.clearTimeout(laserGorillaTimeout);
+      laserGorillaActive = false;
+      const bossFight = state.bossFight.cleared ? state.bossFight : freshBossFightState();
+      state = freshState();
+      state.lifetimeCells = lifetimeCells;
+      state.lifetimeClicks = lifetimeClicks;
+      state.playtimeSeconds = playtimeSeconds;
+      state.usedAbilities = usedAbilities;
+      state.activeBoost = activeBoost;
+      state.discordJoinStarted = discordJoinStarted;
+      state.discordRewardUnlocked = discordRewardUnlocked;
+      state.discordRewardUsed = discordRewardUsed;
+      state.soundOn = soundOn;
+      state.prestiges = prestiges;
+      state.bossFight = bossFight;
+      saveState();
+      feedback.textContent = `Run rebooted! Permanent output boost is now ×${formatMultiplier(outputMultiplier())}.`;
+      syncAudioState();
+      render();
+      if (state.prestiges >= 2) {
+        const video = document.querySelector('.prestige-video[data-audio-primary="true"]');
+        if (video) startPrestigeVideo(video, true);
+      }
+      return true;
+    }
+
+    function showLeaderboardEmpty(message) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.className = "leaderboard-empty";
+      cell.colSpan = isAdmin ? 5 : 4;
+      cell.textContent = message;
+      row.append(cell);
+      leaderboardRows.replaceChildren(row);
+    }
+
+    function renderLeaderboard(entries) {
+      if (!Array.isArray(entries)) throw new Error("The leaderboard response was not a list.");
+      const validEntries = entries.map((entry) => {
+        const prestige = Number(entry.prestige);
+        const lifetimeCells = Number(entry.lifetime_cells);
+        if (typeof entry.username !== "string" || !Number.isSafeInteger(prestige) || prestige < 0
+          || !Number.isFinite(lifetimeCells) || lifetimeCells < 0) {
+          throw new Error("The leaderboard returned an invalid score.");
+        }
+        return { playerId: typeof entry.player_id === "string" ? entry.player_id : "", username: entry.username, prestige, lifetimeCells };
+      });
+      leaderboardRows.replaceChildren();
+      if (validEntries.length === 0) {
+        showLeaderboardEmpty("No players yet. Be the first to join!");
+        return;
+      }
+      validEntries.forEach((entry, index) => {
+        const row = document.createElement("tr");
+        for (const value of [String(index + 1), entry.username, String(entry.prestige), formatNumber(entry.lifetimeCells)]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        if (isAdmin) {
+          const cell = document.createElement("td");
+          cell.className = "leaderboard-admin-cell";
+          const prestigeButton = document.createElement("button");
+          prestigeButton.className = "leaderboard-button";
+          prestigeButton.type = "button";
+          prestigeButton.textContent = "SET PRESTIGE";
+          prestigeButton.dataset.adminAction = "prestige";
+          prestigeButton.dataset.playerId = entry.playerId;
+          const kickButton = document.createElement("button");
+          kickButton.className = "leaderboard-button";
+          kickButton.type = "button";
+          kickButton.textContent = "KICK";
+          kickButton.dataset.adminAction = "kick";
+          kickButton.dataset.playerId = entry.playerId;
+          cell.append(prestigeButton, kickButton);
+          row.append(cell);
+        }
+        leaderboardRows.append(row);
+      });
+    }
+
+    function leaderboardErrorMessage(error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+
+    async function refreshLeaderboard() {
+      const setupError = leaderboardSetupError();
+      if (setupError) {
+        leaderboardStatus.textContent = setupError;
+        showLeaderboardEmpty("Leaderboard setup required.");
+        return;
+      }
+      if (leaderboardRefreshInFlight) return;
+      leaderboardRefreshInFlight = true;
+      leaderboardRefresh.disabled = true;
+      try {
+        const response = await fetch(
+          `${leaderboardUrl}/rest/v1/brainwash_leaderboard?select=player_id,username,prestige,lifetime_cells&order=prestige.desc,lifetime_cells.desc&limit=50`,
+          { headers: { apikey: leaderboardAnonKey, Accept: "application/json" } }
+        );
+        if (!response.ok) {
+          const details = (await response.text()).slice(0, 240);
+          throw new Error(`Leaderboard request failed (${response.status})${details ? `: ${details}` : ""}`);
+        }
+        const entries = await response.json();
+        renderLeaderboard(entries);
+        lastLeaderboardRefreshAt = Date.now();
+        leaderboardStatus.textContent = entries.length
+          ? `Showing the top ${entries.length} players.`
+          : "No scores yet. Be the first to join!";
+      } catch (error) {
+        showLeaderboardEmpty("Leaderboard could not be loaded.");
+        leaderboardStatus.textContent = `Leaderboard unavailable: ${leaderboardErrorMessage(error)}`;
+      } finally {
+        leaderboardRefresh.disabled = false;
+        leaderboardRefreshInFlight = false;
+      }
+    }
+
+    function scheduleLeaderboardSync(delay = 15000) {
+      if (!leaderboardName) return;
+      const setupError = leaderboardSetupError();
+      if (setupError) {
+        leaderboardStatus.textContent = setupError;
+        return;
+      }
+      leaderboardSyncPending = true;
+      if (leaderboardSyncTimeout || leaderboardSyncInFlight) return;
+      leaderboardSyncTimeout = window.setTimeout(syncLeaderboard, delay);
+    }
+
+    async function syncLeaderboard() {
+      leaderboardSyncTimeout = 0;
+      if (!leaderboardSyncPending || leaderboardSyncInFlight || !leaderboardName || !authSession) return;
+      leaderboardSyncPending = false;
+      leaderboardSyncInFlight = true;
+      try {
+        const response = await fetch(
+          `${leaderboardUrl}/rest/v1/brainwash_leaderboard?on_conflict=player_id`,
+          {
+            method: "POST",
+            headers: {
+              apikey: leaderboardAnonKey,
+              Authorization: `Bearer ${authSession.access_token}`,
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates,return=minimal"
+            },
+            body: JSON.stringify({
+              player_id: leaderboardPlayerId(),
+              username: leaderboardName,
+              prestige: state.prestiges,
+              lifetime_cells: Math.floor(state.lifetimeCells),
+              updated_at: new Date().toISOString()
+            })
+          }
+        );
+        if (!response.ok) {
+          const details = (await response.text()).slice(0, 240);
+          if (response.status === 409 || details.toLowerCase().includes("username")) {
+            throw new Error("That name is already taken. Choose another leaderboard name.");
+          }
+          throw new Error(`Score submission failed (${response.status})${details ? `: ${details}` : ""}`);
+        }
+        leaderboardStatus.textContent = `Score saved for ${leaderboardName}.`;
+        if (Date.now() - lastLeaderboardRefreshAt > 15000) await refreshLeaderboard();
+      } catch (error) {
+        leaderboardStatus.textContent = `Could not save your score: ${leaderboardErrorMessage(error)}`;
+      } finally {
+        leaderboardSyncInFlight = false;
+        if (leaderboardSyncPending) scheduleLeaderboardSync();
+      }
+    }
+
+    async function redeemPromoCode(event) {
+      event.preventDefault();
+      if (!authSession) {
+        adminStatus.textContent = "Log in before redeeming a promo code.";
+        return;
+      }
+      const code = promoCodeInput.value.trim();
+      if (!code) {
+        adminStatus.textContent = "Enter a promo code.";
+        return;
+      }
+      adminStatus.textContent = "Checking promo code...";
+      try {
+        const result = await supabaseRpc("redeem_brainwash_promo", { promo_code: code });
+        if (result !== true && result?.is_admin !== true) throw new Error("That promo code is not valid.");
+        isAdmin = true;
+        promoCodeInput.value = "";
+        adminStatus.textContent = "Admin power unlocked. You can set any prestige or kick players below.";
+        renderAuth();
+        refreshLeaderboard();
+      } catch (error) {
+        adminStatus.textContent = error instanceof Error ? error.message : String(error);
+      }
+    }
+
+    function setOwnAdminPrestige(event) {
+      event.preventDefault();
+      if (!isAdmin) {
+        adminStatus.textContent = "Redeem the admin promo code first.";
+        return;
+      }
+      const prestige = Number(adminSelfPrestigeInput.value);
+      if (!Number.isSafeInteger(prestige) || prestige < 0) {
+        adminStatus.textContent = "Prestige must be a whole number of 0 or higher.";
+        return;
+      }
+      state.prestiges = prestige;
+      saveState();
+      render();
+      adminStatus.textContent = `Your game is now Prestige ${prestige}.`;
+      refreshLeaderboard();
+    }
+
+    async function runAdminAction(button) {
+      if (!isAdmin || !button.dataset.playerId) return;
+      const playerId = button.dataset.playerId;
+      if (button.dataset.adminAction === "prestige") {
+        const requested = window.prompt("Set this player's prestige to:", "0");
+        if (requested === null) return;
+        const prestige = Number(requested);
+        if (!Number.isSafeInteger(prestige) || prestige < 0) {
+          adminStatus.textContent = "Prestige must be a whole number of 0 or higher.";
+          return;
+        }
+        try {
+          await supabaseRpc("set_brainwash_player_prestige", { target_player_id: playerId, new_prestige: prestige });
+          adminStatus.textContent = `Prestige set to ${prestige}.`;
+          refreshLeaderboard();
+        } catch (error) {
+          adminStatus.textContent = error instanceof Error ? error.message : String(error);
+        }
+      } else if (button.dataset.adminAction === "kick") {
+        const playerName = button.closest("tr")?.children[1]?.textContent || "this player";
+        if (!window.confirm(`Kick ${playerName} off the leaderboard?`)) return;
+        try {
+          await supabaseRpc("remove_brainwash_leaderboard_player", { target_player_id: playerId });
+          adminStatus.textContent = `${playerName} was removed from the leaderboard.`;
+          refreshLeaderboard();
+        } catch (error) {
+          adminStatus.textContent = error instanceof Error ? error.message : String(error);
+        }
+      }
+    }
+
+    function outputMultiplier() {
+      const abilityMultiplier = state.activeBoost && state.activeBoost.endsAt > Date.now() ? state.activeBoost.multiplier : 1;
+      return prestigeMultiplier() * abilityMultiplier
+        * upgrades.reduce((multiplier, upgrade) => multiplier * Math.pow(upgrade.multiplier || 1, state.owned[upgrade.id]), 1);
+    }
+
+    function prestigeMultiplier() {
+      return Math.pow(PRESTIGE_BOOST, state.prestiges);
+    }
+
+    function baseClickPower() {
+      return 1 + upgrades.reduce((sum, upgrade) => sum + state.owned[upgrade.id] * upgrade.clickBonus, 0);
+    }
+
+    function clickPower() {
+      return baseClickPower() * outputMultiplier();
+    }
+
+    function cellsPerSecond() {
+      if (isRunMaxed()) return 0;
+      const passiveIncome = upgrades.reduce((sum, upgrade) => sum + state.owned[upgrade.id] * upgrade.income, 0);
+      const automaticClicks = automaticClickCount();
+      return (passiveIncome + automaticClicks * baseClickPower()) * outputMultiplier();
+    }
+
+    function automaticClickCount() {
+      return upgrades.reduce((sum, upgrade) => sum + state.owned[upgrade.id] * (upgrade.autoClicks || 0), 0);
+    }
+
+    function prestigeRequirementAt(prestiges) {
+      return PRESTIGE_BASE * Math.pow(5, prestiges);
+    }
+
+    function prestigeRequirement() {
+      return prestigeRequirementAt(state.prestiges);
+    }
+
+    function runEarnedLimit() {
+      return Math.floor(prestigeRequirement() * 1.25);
+    }
+
+    function isRunMaxed() {
+      return state.runEarned >= runEarnedLimit();
+    }
+
+    function formatNumber(value) {
+      if (value < 1000) return Math.floor(value).toLocaleString();
+      const units = ["K", "M", "B", "T", "Qa", "Qi"];
+      let scaled = value;
+      let unit = -1;
+      while (scaled >= 1000 && unit < units.length - 1) {
+        scaled /= 1000;
+        unit++;
+      }
+      return `${scaled.toFixed(scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2)}${units[unit]}`;
+    }
+
+    function formatMultiplier(value) {
+      return value < 1000 ? value.toLocaleString(undefined, { maximumFractionDigits: 2 }) : formatNumber(value);
+    }
+
+    function upgradeCost(upgrade) {
+      return Math.floor(upgrade.baseCost * Math.pow(upgrade.costGrowth, state.owned[upgrade.id]));
+    }
+
+    function formatDuration(seconds) {
+      const wholeSeconds = Math.max(0, Math.floor(seconds));
+      return `${Math.floor(wholeSeconds / 60)}:${String(wholeSeconds % 60).padStart(2, "0")}`;
+    }
+
+    function renderAchievements() {
+      const now = Date.now();
+      const activeBoost = state.activeBoost && state.activeBoost.endsAt > now ? state.activeBoost : null;
+      for (const achievement of playtimeAchievements) {
+        const unlocked = state.playtimeSeconds >= achievement.unlockSeconds;
+        const used = state.usedAbilities[achievement.id];
+        const active = activeBoost && activeBoost.id === achievement.id;
+        const progress = Math.min(100, state.playtimeSeconds / achievement.unlockSeconds * 100);
+        const time = document.getElementById(achievement.timeId);
+        const button = document.getElementById(achievement.buttonId);
+        const fill = document.getElementById(achievement.fillId);
+        const meter = document.getElementById(achievement.meterId);
+        time.textContent = `${formatDuration(Math.min(state.playtimeSeconds, achievement.unlockSeconds))} / ${formatDuration(achievement.unlockSeconds)}`;
+        fill.style.width = `${progress}%`;
+        meter.setAttribute("aria-valuenow", String(Math.floor(progress)));
+        button.disabled = isRunMaxed() || !unlocked || used || Boolean(activeBoost && !active);
+        button.textContent = used ? (active ? `ACTIVE ${Math.ceil((activeBoost.endsAt - now) / 1000)}s` : "USED")
+          : activeBoost ? "WAIT" : unlocked ? "ACTIVATE" : "LOCKED";
+      }
+    }
+
+    function renderDiscordReward() {
+      const now = Date.now();
+      const active = state.activeBoost && state.activeBoost.id === discordReward.id && state.activeBoost.endsAt > now;
+      const anotherBoostActive = state.activeBoost && state.activeBoost.endsAt > now && !active;
+      discordJoinLink.href = discordInviteUrl || "#";
+      discordJoinLink.setAttribute("aria-disabled", discordInviteUrl ? "false" : "true");
+      discordJoinLink.textContent = state.discordJoinStarted ? "DISCORD JOINED" : "JOIN DISCORD";
+      discordRewardButton.disabled = isRunMaxed() || !state.discordRewardUnlocked || state.discordRewardUsed || Boolean(anotherBoostActive);
+      discordRewardButton.textContent = active ? `ACTIVE ${Math.ceil((state.activeBoost.endsAt - now) / 1000)}s`
+        : state.discordRewardUsed ? "USED"
+        : anotherBoostActive ? "WAIT"
+        : state.discordRewardUnlocked ? "ACTIVATE 30×" : "LOCKED";
+      discordRewardStatus.textContent = discordInviteUrl
+        ? state.discordRewardUsed
+          ? "Discord reward used."
+          : state.discordRewardUnlocked
+            ? "Unlocked and saved. Activate it whenever you want."
+            : "Join the server to unlock this one-time reward."
+        : "Add your Discord invite URL in supabase-config.js to enable this reward.";
+    }
+
+    function renderLiveStats() {
+      cellsDisplay.textContent = formatNumber(state.cells);
+      clickDisplay.innerHTML = `${formatNumber(clickPower())} <small>cells</small>`;
+      secondDisplay.innerHTML = `${formatNumber(cellsPerSecond())} <small>cells</small>`;
+      document.getElementById("output-boost").textContent = `×${formatMultiplier(outputMultiplier())}`;
+      document.getElementById("audio-toggle").textContent = `♫ Sound: ${state.soundOn ? "on" : "off"}`;
+      renderAchievements();
+      renderDiscordReward();
+    }
+
+    function render() {
+      renderLiveStats();
+      if (window.PrestigeEightBoss) {
+        window.PrestigeEightBoss.render({
+          prestige: state.prestiges,
+          fight: state.bossFight,
+          soundOn: state.soundOn,
+          parkourUnlocked: state.bossFight.cleared
+        });
+      }
+      if (window.GorillaParkour) {
+        window.GorillaParkour.render({ unlocked: state.prestiges >= 8 && state.bossFight.cleared });
+      }
+
+      const requirement = prestigeRequirement();
+      const runLimit = runEarnedLimit();
+      const runMaxed = isRunMaxed();
+      const progress = Math.min(100, state.runEarned / runLimit * 100);
+      const canPrestige = state.runEarned >= requirement;
+      document.getElementById("prestige-rank").textContent = `PRESTIGE ${state.prestiges}`;
+      document.getElementById("prestige-copy").textContent = runMaxed
+        ? `Run maxed at ${formatNumber(runLimit)} cells. Reboot to continue.`
+        : `${formatNumber(state.runEarned)} / ${formatNumber(runLimit)} run cap. Reboot is available at ${formatNumber(requirement)} cells.`;
+      document.getElementById("prestige-fill").style.width = `${progress}%`;
+      document.getElementById("prestige-meter").setAttribute("aria-valuenow", String(Math.floor(progress)));
+      document.getElementById("prestige-next").textContent = `Next boost: ×${formatMultiplier(prestigeMultiplier() * PRESTIGE_BOOST)}`;
+      const prestigeButton = document.getElementById("prestige-button");
+      prestigeButton.disabled = !canPrestige;
+      prestigeButton.textContent = runMaxed ? "PRESTIGE REQUIRED" : canPrestige ? "REBOOT RUN" : "KEEP EARNING";
+
+      renderGorillas();
+      list.replaceChildren();
+      for (const upgrade of upgrades) {
+        const cost = upgradeCost(upgrade);
+        const maxed = upgrade.maxOwned !== undefined && state.owned[upgrade.id] >= upgrade.maxOwned;
+        const item = document.createElement("div");
+        item.className = "upgrade";
+        const icon = document.createElement("div");
+        icon.className = "upgrade-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = upgrade.icon;
+        const details = document.createElement("div");
+        details.innerHTML = `<div class="upgrade-name">${upgrade.name}</div><div class="upgrade-effect">${upgrade.description} <span>· Owned: ${state.owned[upgrade.id]}</span></div>`;
+        const button = document.createElement("button");
+        button.className = "buy-button";
+        button.type = "button";
+        button.disabled = runMaxed || maxed || state.cells < cost;
+        button.setAttribute("aria-label", runMaxed
+          ? "Prestige required before buying upgrades"
+          : maxed ? `${upgrade.name} limit reached`
+          : `Buy ${upgrade.name} for ${formatNumber(cost)} brain cells`);
+        button.innerHTML = maxed ? "MAX" : `BUY<span class="buy-price">${formatNumber(cost)} cells</span>`;
+        button.addEventListener("click", () => buyUpgrade(upgrade));
+        item.append(icon, details, button);
+        list.append(item);
+      }
+    }
+
+    function renderGorillas() {
+      const gorillaCount = 1;
+      const runMaxed = isRunMaxed();
+      const videoMode = state.prestiges >= 2;
+      const videoSource = state.prestiges >= 9 && state.prestiges <= 10
+        ? "assets/prestige-nine-ten.mp4"
+        : state.prestiges >= 6 && state.prestiges <= 7
+          ? "assets/prestige-six-seven.mp4"
+          : state.prestiges >= 4
+            ? "assets/prestige-four-plus.mp4"
+            : videoMode ? "assets/prestige-two.mp4" : null;
+      if (gorillaCount === renderedGorillaCount && laserGorillaActive === renderedLaserState
+        && runMaxed === renderedRunMaxed && videoSource === renderedVideoSource) return;
+
+      const lineup = document.getElementById("gorilla-lineup");
+      lineup.querySelectorAll("video").forEach((video) => video.pause());
+      lineup.replaceChildren();
+      document.getElementById("laser-alert").hidden = !laserGorillaActive;
+      if (state.prestiges === 8) {
+        renderedGorillaCount = gorillaCount;
+        renderedLaserState = laserGorillaActive;
+        renderedRunMaxed = runMaxed;
+        renderedVideoSource = videoSource;
+        return;
+      }
+      document.querySelector(".arena").setAttribute("aria-label", videoMode
+        ? "Click the looping video to earn brain cells"
+        : "Click the event image to earn brain cells");
+      document.getElementById("click-hint").innerHTML = videoMode
+        ? "CLICK THE VIDEO <strong>·</strong> EARN BRAIN CELLS <strong>·</strong> VIDEO LOOPS"
+        : "CLICK THE FACE <strong>·</strong> EARN BRAIN CELLS <strong>·</strong> HEAR THE SIGNAL";
+      for (let index = 0; index < gorillaCount; index++) {
+        const gorilla = document.createElement("button");
+        gorilla.className = "click-target";
+        gorilla.type = "button";
+        gorilla.disabled = runMaxed;
+        gorilla.setAttribute("aria-label", `Click gorilla ${index + 1} to earn brain cells`);
+        if (videoMode) {
+          const video = document.createElement("video");
+          video.className = "prestige-video";
+          video.src = videoSource;
+          video.loop = true;
+          video.autoplay = true;
+          video.playsInline = true;
+          video.preload = "auto";
+          video.dataset.audioPrimary = String(index === 0);
+          video.muted = true;
+          video.setAttribute("aria-hidden", "true");
+          gorilla.append(video);
+        } else {
+          const image = document.createElement("img");
+          image.src = "assets/brainwash-monkey.png";
+          image.alt = "";
+          gorilla.append(image);
+        }
+        gorilla.addEventListener("click", (event) => handleGorillaClick(event));
+        lineup.append(gorilla);
+        const video = gorilla.querySelector(".prestige-video");
+        if (video) startPrestigeVideo(video);
+      }
+
+      if (laserGorillaActive) {
+        const laserGorilla = document.createElement("button");
+        laserGorilla.className = "click-target laser-gorilla";
+        laserGorilla.type = "button";
+        laserGorilla.disabled = runMaxed;
+        laserGorilla.setAttribute("aria-label", "Rare laser-eyes gorilla; click for five times the cells");
+        const image = document.createElement("img");
+        image.src = "assets/brainwash-monkey.png";
+        image.alt = "";
+        laserGorilla.append(image);
+        laserGorilla.addEventListener("click", (event) => handleGorillaClick(event, true));
+        lineup.append(laserGorilla);
+      }
+
+      renderedGorillaCount = gorillaCount;
+      renderedLaserState = laserGorillaActive;
+      renderedRunMaxed = runMaxed;
+      renderedVideoSource = videoSource;
+    }
+
+    function startPrestigeVideo(video, enableAudio = false) {
+      video.muted = !state.soundOn || !enableAudio || video.dataset.audioPrimary !== "true";
+      const playback = video.play();
+      if (playback) {
+        playback.then(() => {
+          if (feedback.textContent === "Click a gorilla to start the prestige video and its audio.") {
+            feedback.textContent = "";
+          }
+        });
+        playback.catch((error) => {
+          if (error.name === "AbortError") return;
+          feedback.textContent = error.name === "NotAllowedError"
+            ? "Click a gorilla to start the prestige video and its audio."
+            : "The prestige video could not be played. Check the video file and browser support.";
+        });
+      }
+    }
+
+    function syncAudioState() {
+      document.querySelectorAll(".prestige-video").forEach((video) => {
+        video.muted = !state.soundOn || video.dataset.audioPrimary !== "true";
+      });
+      if (window.PrestigeEightBoss) window.PrestigeEightBoss.setSoundOn(state.soundOn);
+      if (state.prestiges >= 2) {
+        stopPrestigeAudioLoop();
+      } else if (!state.soundOn) {
+        prestigeAudio.pause();
+      } else if (prestigeAudio.loop && prestigeAudio.paused) {
+        startPrestigeAudioLoop();
+      }
+    }
+
+    function stopPrestigeAudioLoop() {
+      prestigeAudio.pause();
+      prestigeAudio.currentTime = 0;
+      prestigeAudio.loop = false;
+    }
+
+    function startPrestigeAudioLoop() {
+      if (!state.soundOn || state.prestiges >= 2) return;
+      prestigeAudio.loop = true;
+      if (!prestigeAudio.paused) return;
+      prestigeAudio.play().catch((error) => {
+        if (error.name === "AbortError") return;
+        if (!audioFailureShown) {
+          feedback.textContent = "The prestige audio could not be played. Check your browser's audio settings.";
+          audioFailureShown = true;
+        }
+      });
+    }
+
+    function showFloatingGain(amount, event) {
+      const arena = document.querySelector(".arena");
+      const bounds = arena.getBoundingClientRect();
+      const popup = document.createElement("span");
+      popup.className = "float-number";
+      popup.textContent = `+${formatNumber(amount)}`;
+      popup.style.left = `${Math.max(12, Math.min(bounds.width - 68, event.clientX - bounds.left - 20))}px`;
+      popup.style.top = `${Math.max(75, event.clientY - bounds.top - 12)}px`;
+      arena.append(popup);
+      popup.addEventListener("animationend", () => popup.remove(), { once: true });
+    }
+
+    function showMiniMonkey() {
+      const arena = document.querySelector(".arena");
+      const bounds = arena.getBoundingClientRect();
+      const gorillas = document.querySelectorAll(".gorilla-lineup .click-target:not(.laser-gorilla)");
+      gorillas.forEach((gorilla) => {
+        const target = gorilla.getBoundingClientRect();
+        [0.2, 0.8].forEach((position, index) => {
+          const monkey = document.createElement("img");
+          monkey.className = "mini-monkey";
+          monkey.src = "assets/brainwash-monkey.png";
+          monkey.alt = "";
+          monkey.setAttribute("aria-hidden", "true");
+          monkey.style.left = `${Math.max(8, Math.min(bounds.width - 46, target.left + target.width * position - bounds.left - 19))}px`;
+          monkey.style.top = `${Math.max(65, Math.min(bounds.height - 48, target.top + target.height / 2 - bounds.top - 19))}px`;
+          monkey.style.setProperty("--drift", `${(index === 0 ? -1 : 1) * (35 + Math.random() * 25)}px`);
+          monkey.style.setProperty("--twist", `${Math.round(Math.random() * 50 - 25)}deg`);
+          arena.append(monkey);
+          monkey.addEventListener("animationend", () => monkey.remove(), { once: true });
+        });
+      });
+    }
+
+    function buyUpgrade(upgrade) {
+      const cost = upgradeCost(upgrade);
+      if (isRunMaxed() || state.cells < cost || (upgrade.maxOwned !== undefined && state.owned[upgrade.id] >= upgrade.maxOwned)) return;
+      state.cells -= cost;
+      state.owned[upgrade.id]++;
+      saveState();
+      render();
+    }
+
+    function earnCells(amount) {
+      const earned = Math.max(0, Math.min(amount, runEarnedLimit() - state.runEarned));
+      if (earned === 0) return 0;
+      state.cells += earned;
+      state.runEarned += earned;
+      state.lifetimeCells += earned;
+      if (isRunMaxed()) feedback.textContent = "Run maxed. Prestige to continue earning and buying upgrades.";
+      return earned;
+    }
+
+    function handleGorillaClick(event, isLaserGorilla = false) {
+      if (isRunMaxed()) return;
+      if (state.prestiges >= 2) {
+        const video = document.querySelector('.prestige-video[data-audio-primary="true"]');
+        if (video) startPrestigeVideo(video, true);
+      }
+      const gain = clickPower() * (isLaserGorilla ? 5 : 1);
+      const earned = earnCells(gain);
+      state.clicks++;
+      state.lifetimeClicks++;
+      showFloatingGain(earned, event);
+      showMiniMonkey();
+      if (isLaserGorilla) {
+        window.clearTimeout(laserGorillaTimeout);
+        laserGorillaActive = false;
+        feedback.textContent = `LASER EYES! You earned ${formatNumber(earned)} cells — 5× bonus!`;
+      } else {
+        maybeSpawnLaserGorilla();
+      }
+      startPrestigeAudioLoop();
+      saveState();
+      render();
+    }
+
+    function maybeSpawnLaserGorilla() {
+      if (state.prestiges >= 2 || laserGorillaActive || Math.random() >= 0.02) return;
+      laserGorillaActive = true;
+      feedback.textContent = "A rare laser-eyes gorilla appeared! Click it for 5× cells before it escapes!";
+      laserGorillaTimeout = window.setTimeout(() => {
+        laserGorillaActive = false;
+        feedback.textContent = "The laser gorilla escaped. Keep clicking for another chance!";
+        render();
+      }, 12000);
+    }
+
+    function activateAchievement(achievement) {
+      const now = Date.now();
+      const currentBoostActive = state.activeBoost && state.activeBoost.endsAt > now;
+      if (isRunMaxed() || state.playtimeSeconds < achievement.unlockSeconds || state.usedAbilities[achievement.id] || currentBoostActive) return;
+      state.usedAbilities[achievement.id] = true;
+      state.activeBoost = {
+        id: achievement.id,
+        multiplier: achievement.multiplier,
+        endsAt: now + achievement.durationSeconds * 1000
+      };
+      feedback.textContent = `${achievement.title} activated: ×${achievement.multiplier} output for ${achievement.durationSeconds} seconds!`;
+      saveState();
+      render();
+    }
+
+    function activateDiscordReward() {
+      const now = Date.now();
+      const currentBoostActive = state.activeBoost && state.activeBoost.endsAt > now;
+      if (isRunMaxed() || !state.discordRewardUnlocked || state.discordRewardUsed || currentBoostActive) return;
+      state.discordRewardUsed = true;
+      state.activeBoost = {
+        id: discordReward.id,
+        multiplier: discordReward.multiplier,
+        endsAt: now + discordReward.durationSeconds * 1000
+      };
+      feedback.textContent = `${discordReward.title} activated: ×${discordReward.multiplier} output for ${discordReward.durationSeconds} seconds!`;
+      saveState();
+      render();
+    }
+
+    for (const achievement of playtimeAchievements) {
+      document.getElementById(achievement.buttonId).addEventListener("click", () => activateAchievement(achievement));
+    }
+    discordJoinLink.addEventListener("click", (event) => {
+      if (!discordInviteUrl) {
+        event.preventDefault();
+        feedback.textContent = "Add your Discord invite URL in supabase-config.js first.";
+        renderDiscordReward();
+        return;
+      }
+      state.discordJoinStarted = true;
+      state.discordRewardUnlocked = true;
+      saveState();
+      render();
+    });
+    discordRewardButton.addEventListener("click", activateDiscordReward);
+
+    function advanceVisiblePlaytime(now) {
+      if (document.visibilityState !== "visible") {
+        lastVisibleAt = 0;
+        return 0;
+      }
+      if (!lastVisibleAt) {
+        lastVisibleAt = now;
+        return 0;
+      }
+      const elapsed = Math.min(5, Math.max(0, (now - lastVisibleAt) / 1000));
+      lastVisibleAt = now;
+      state.playtimeSeconds += elapsed;
+      return elapsed;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      const now = Date.now();
+      if (document.visibilityState === "hidden") {
+        if (lastVisibleAt) {
+          state.playtimeSeconds += Math.min(5, Math.max(0, (now - lastVisibleAt) / 1000));
+        }
+        lastVisibleAt = 0;
+      } else {
+        lastVisibleAt = now;
+      }
+      saveState();
+      renderLiveStats();
+    });
+
+    document.getElementById("prestige-button").addEventListener("click", () => {
+      advancePrestige();
+    });
+
+    document.getElementById("audio-toggle").addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      syncAudioState();
+      saveState();
+      render();
+    });
+
+    document.getElementById("reset-button").addEventListener("click", () => {
+      if (!window.confirm("Restart from Prestige 0 and reset all progress? This cannot be undone.")) return;
+      state = freshState();
+      localStorage.removeItem(SAVE_KEY);
+      feedback.textContent = "";
+      render();
+    });
+
+    function continueToPrestigeNine() {
+      if (state.prestiges !== 8 || !state.bossFight.cleared) return false;
+      const lifetimeCells = state.lifetimeCells;
+      const lifetimeClicks = state.lifetimeClicks;
+      const playtimeSeconds = state.playtimeSeconds;
+      const usedAbilities = state.usedAbilities;
+      const activeBoost = state.activeBoost && state.activeBoost.endsAt > Date.now() ? state.activeBoost : null;
+      const soundOn = state.soundOn;
+      window.clearTimeout(laserGorillaTimeout);
+      laserGorillaActive = false;
+      state = freshState();
+      state.lifetimeCells = lifetimeCells;
+      state.lifetimeClicks = lifetimeClicks;
+      state.playtimeSeconds = playtimeSeconds;
+      state.usedAbilities = usedAbilities;
+      state.activeBoost = activeBoost;
+      state.soundOn = soundOn;
+      state.prestiges = 9;
+      saveState();
+      feedback.textContent = "Prestige 9 unlocked! Keep clicking to build your next run.";
+      syncAudioState();
+      render();
+      return true;
+    }
+
+    leaderboardRefresh.addEventListener("click", () => refreshLeaderboard());
+    leaderboardNameForm.addEventListener("submit", setLeaderboardName);
+    authForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      logInOrSignUp(false);
+    });
+    authSignupButton.addEventListener("click", () => logInOrSignUp(true));
+    authLogoutButton.addEventListener("click", logOut);
+    promoForm.addEventListener("submit", redeemPromoCode);
+    adminSelfForm.addEventListener("submit", setOwnAdminPrestige);
+    leaderboardRows.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-admin-action]");
+      if (button) runAdminAction(button);
+    });
+
+    loadState();
+    restoreAuthSession();
+    leaderboardNameInput.value = leaderboardName;
+    window.PrestigeEightBoss.initialize({
+      getFight: () => state.bossFight,
+      getPrestige: () => state.prestiges,
+      getSoundOn: () => state.soundOn,
+      save: saveState,
+      onClear: () => {
+        state.bossFight.cleared = true;
+        saveState();
+        render();
+      },
+      onClear: render,
+      onContinue: continueToPrestigeNine,
+      toggleSound: () => {
+        state.soundOn = !state.soundOn;
+        syncAudioState();
+        saveState();
+        render();
+      }
+    });
+    if (window.GorillaParkour) {
+      window.GorillaParkour.initialize({
+        isUnlocked: () => state.prestiges >= 8 && state.bossFight.cleared
+      });
+    }
+    render();
+    refreshLeaderboard();
+    if (leaderboardName && authSession) scheduleLeaderboardSync(0);
+    window.setInterval(() => {
+      if (state.prestiges === 8) return;
+      const now = Date.now();
+      const playtimeElapsed = advanceVisiblePlaytime(now);
+      const income = cellsPerSecond();
+      if (income > 0) {
+        const earned = earnCells(income);
+        const automaticClicks = earned > 0 ? automaticClickCount() : 0;
+        if (automaticClicks > 0) {
+          state.clicks += automaticClicks;
+          state.lifetimeClicks += automaticClicks;
+          for (let index = 0; index < Math.min(automaticClicks, 5); index++) {
+            showMiniMonkey();
+          }
+        }
+      }
+
+      const boostExpired = state.activeBoost && state.activeBoost.endsAt <= now;
+      if (boostExpired) {
+        state.activeBoost = null;
+        feedback.textContent = "Your timed output boost ended.";
+      }
+      if (playtimeElapsed > 0 || income > 0 || boostExpired) saveState();
+      if (income > 0) render();
+      else if (playtimeElapsed > 0 || boostExpired) renderLiveStats();
+    }, 1000);
+  </script>
+</body>
+</html>
