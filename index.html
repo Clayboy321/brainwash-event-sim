@@ -1507,8 +1507,10 @@
       const gorillaCount = 1;
       const runMaxed = isRunMaxed();
       const videoMode = state.prestiges >= 2;
-      const videoSource = state.prestiges >= 9 && state.prestiges <= 10
-        ? "assets/prestige-nine-ten.mp4"
+      const videoSource = state.prestiges >= 11 && state.prestiges <= 12
+        ? "assets/prestige-eleven-twelve.mp4"
+        : state.prestiges >= 9 && state.prestiges <= 10
+          ? "assets/prestige-nine-ten.mp4"
         : state.prestiges >= 6 && state.prestiges <= 7
           ? "assets/prestige-six-seven.mp4"
           : state.prestiges >= 4
